@@ -42,6 +42,15 @@ try{
   // Apple's store API does not always allow a cross-origin fetch. Those requests
   // are aborted here so the JSONP fallback is the only way through, exactly as in
   // a browser that is blocked.
+  // The artist's discography: deliberately includes releases whose names have
+  // nothing to do with the search, plus one album by someone else to be rejected.
+  const discography=[
+    {collectionName:'Midnight City',artistName:'Obscure Act',releaseDate:'2019-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'},
+    {collectionName:'Neon Lights',artistName:'Obscure Act',releaseDate:'2020-02-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'},
+    {collectionName:'Greatest Hits',artistName:'Obscure Act',releaseDate:'2021-03-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'},
+    {collectionName:'Live at the Basement',artistName:'Obscure Act',releaseDate:'2022-04-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'},
+    {collectionName:'Wrong Record',artistName:'Other Band',releaseDate:'2018-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}
+  ];
   let blockFetch=true;
   await context.route('https://itunes.apple.com/**',async route=>{
     if(blockFetch && route.request().resourceType()==='fetch'){return route.abort();}
@@ -55,6 +64,7 @@ try{
       const term=(url.searchParams.get('term')||'').toLowerCase();
       const callback=url.searchParams.get('callback');
       const wrap=results=>route.fulfill({status:200,contentType:'text/javascript',body:callback+'('+JSON.stringify({resultCount:results.length,results})+');'});
+      if(entity==='album'&&/^obscure act$/.test(term))return wrap(discography);
       if(url.pathname.endsWith('/lookup'))return wrap([{trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]);
       if(entity==='song'){
         // A vague term ("2024 05 01") must not match: real services do return
@@ -72,6 +82,7 @@ try{
         {trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}
       ]})});
     }
+    if(entity==='album'&&/^obscure act$/.test(term))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:discography.length,results:discography})});
     if(entity==='album'){
       // Only the album search knows "Some Other Record"; the song search does not,
       // so the album and artist fallbacks still get exercised.
@@ -255,6 +266,25 @@ try{
   note(grid.every(text=>/The Testers/.test(text)),'covers by other artists with a similar title are rejected');
   // The ranking rules themselves are unit-tested in tests/artwork-units.mjs;
   // here the point is that the grid the browser shows obeys them.
+
+  // Browsing: an artist on its own lists every album by that artist.
+  await page.locator('#artSearchTitle').fill('');
+  await page.locator('#artSearchAlbum').fill('');
+  await page.locator('#artSearchArtist').fill('Obscure Act');
+  await page.locator('#artSearchGo').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.artwork-card').length>1,null,{timeout:60000});
+  const browsed=await page.locator('.artwork-card b').allTextContents();
+  note(browsed.length>=4,'searching an artist lists every album, not just one match: '+browsed.join(', '));
+  note(browsed.includes('Live at the Basement')&&browsed.includes('Greatest Hits'),
+    'albums with unrelated names are included when browsing an artist');
+  const browsedArtists=await page.locator('.artwork-card small').allTextContents();
+  note(browsedArtists.every(text=>/Obscure Act/.test(text)),'every browsed cover is by that artist');
+  note(!browsed.includes('Wrong Record'),'another artist\'s album is not mixed into the discography');
+  note(await page.locator('.artwork-card[aria-pressed="true"]').count()===0,'browsing preselects nothing, so nothing is replaced by accident');
+  note(/Every release found for Obscure Act/.test(await page.locator('#artCandidatesTitle').textContent()),
+    'the heading says it is listing releases for that artist');
+  note(!/fixture-untagged/.test(await page.locator('#artCandidatesTitle').textContent()),
+    'the heading describes the search, not the filename');
 
   // A pasted Apple Music link takes its artwork straight from that release.
   await attach('fixture-untagged.mp3');

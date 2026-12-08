@@ -67,6 +67,14 @@ regression suite is `tests/artwork.mjs`.
 | OGG, Opus | base64 `METADATA_BLOCK_PICTURE` comment on the audio stream | copied, or re-encoded when the codec does not fit the container |
 | WMA, raw AAC | re-containerised to MKA / M4A so the art has somewhere to live | copied or converted as needed |
 
+## Two modes
+
+- **Match** (automatic, from the file's tags): strict. Needs two of title/artist/album, rejects
+  anything that disagrees, shows nothing rather than guessing.
+- **Browse** (the user typed a search): an artist lists the whole discography, a title lists the
+  releases containing it. Results must be by that artist (`isRelevantCandidate`), but album and track
+  names are unconstrained — that is the point. Nothing is preselected.
+
 ## Rules that keep it fail-proof
 
 - Detect the container from bytes; extensions are frequently wrong.

@@ -234,6 +234,8 @@ async function showNoCandidates(query, found = {}) {
     ' Add a song title and artist below, search again, or use an image URL or Apple Music link.', 'warn');
 }
 
+// Typing a search browses: an artist (or a title) shows every release that
+// matches it, which is a different job from matching one file's cover.
 async function runSearch(event) {
   event?.preventDefault();
   if (!selectedFile) return;
@@ -254,20 +256,16 @@ async function runSearch(event) {
   artGrid.innerHTML = '';
   setStatus('Searching for ' + [query.artist, query.album || query.title].filter(Boolean).join(' – ') + '…');
   try {
-    const found = await findArtworkCandidates({ ...query, fileName: selectedFile.name });
+    const found = await findArtworkCandidates({ ...query, fileName: selectedFile.name }, { mode: 'browse' });
     if (id !== runId) return;
     candidates = found.candidates;
     artSearch.hidden = false;
     if (!candidates.length) {
       artCandidates.hidden = false;
-      artCandidatesTitle.textContent = found.searched === false ? 'Add more detail to search' : 'No close match for that search';
       artActions.hidden = false;
-      artSearchHint.textContent = found.searched === false
-        ? 'A title on its own matches too many records. Add the artist or the album name.'
-        : 'Nothing matched closely enough, so nothing is shown. Check the spelling, try the album name, or use an image URL or Apple Music link below.';
-      setStatus(found.searched === false
-        ? 'A title on its own is not enough to search with. Add the artist or the album name.'
-        : 'No cover matched ' + [query.artist, query.album || query.title].filter(Boolean).join(' – ') + ' closely enough, so no random covers are shown.', 'warn');
+      artCandidatesTitle.textContent = 'Nothing found for that search';
+      artSearchHint.textContent = 'Nothing came back. Check the spelling of the artist or song, or use an image URL or Apple Music link below.';
+      setStatus('No releases were found for ' + [query.artist, query.album || query.title].filter(Boolean).join(' – ') + '.', 'warn');
       return;
     }
     renderCandidates(found);
@@ -336,15 +334,33 @@ function renderCandidates(found) {
   artCandidates.hidden = false;
   artActions.hidden = false;
   artSearch.hidden = false;
-  const own = candidates[0]?.provider === 'file';
-  artCandidatesTitle.textContent = (own ? 'Artwork already in the file' : 'Suggested covers') +
-    ' · ' + candidates.length;
   const query = found.query || {};
+  const own = candidates[0]?.provider === 'file';
+  const browsing = found.mode === 'browse';
+  // The subject is what the user typed: found.query also carries the filename
+  // fallback, which has no place in a heading.
+  const typed = { title: clean(artSearchTitle.value), artist: clean(artSearchArtist.value), album: clean(artSearchAlbum.value) };
+  const subject = [typed.artist, typed.album || typed.title].filter(Boolean).join(' – ') ||
+    [clean(query.artist), clean(query.album || query.title)].filter(Boolean).join(' – ');
+  artCandidatesTitle.textContent = own
+    ? 'Artwork already in the file · ' + candidates.length
+    : browsing
+      ? 'Every release found for ' + (subject || 'this search') + ' · ' + candidates.length
+      : 'Suggested covers · ' + candidates.length;
+  artGrid.classList.toggle('artwork-grid-many', candidates.length > 6);
   renderCards();
   // A loose match is never auto-chosen: the first result is only preselected
   // when it is clearly the right release.
   const best = candidates[0];
-  if (best && (best.provider === 'file' || best.score >= 2.5)) selectCandidate(best);
+  if (browsing) {
+    // Browsing is a list to choose from, so nothing is preselected and nothing
+    // is downloaded by accident.
+    artSearchHint.textContent = typed.artist && !typed.album && !typed.title
+      ? 'Every album by ' + typed.artist + ' is listed. Add an album name to narrow it down.'
+      : 'Pick the cover you want, or change the details and search again.';
+    setStatus('Found ' + candidates.length + ' release' + (candidates.length === 1 ? '' : 's') +
+      (subject ? ' for ' + subject : '') + '. Pick the cover you want.', 'ok');
+  } else if (best && (best.provider === 'file' || best.score >= 2.5)) selectCandidate(best);
   else {
     setStatus('Found ' + candidates.length + ' possible cover' + (candidates.length === 1 ? '' : 's') +
       (query.artist || query.title ? ' for ' + [query.artist, query.title].filter(Boolean).join(' – ') : '') +

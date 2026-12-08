@@ -3,7 +3,7 @@
 // candidate ranking. Run with `npm run test:artwork-units`.
 
 import { parseAppleMusicUrl, appleArtworkUrl, guessFromFileName, scoreCandidate, similarity,
-  closeness, isConfidentCandidate, isSearchable } from '../artwork.js';
+  closeness, isConfidentCandidate, isRelevantCandidate, isSearchable } from '../artwork.js';
 
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); console.log((ok ? 'PASS: ' : 'FAIL: ') + message); };
@@ -72,6 +72,22 @@ check(!isSearchable('x'), 'a single character is not searchable');
 check(isSearchable('Sunset Drive'), 'a real title is searchable');
 check(isSearchable('AC/DC'), 'short band names with letters are searchable');
 check(guessFromFileName('audio_2024_05_01.mp3').title === '', 'a camera-style filename invents no title');
+
+// --- browsing an artist ------------------------------------------------------
+// "Show me every album this artist has" is a different job from matching one
+// file: disagreement on album names is the point, not a reason to reject.
+const tester = { artist: 'The Testers' };
+check(isRelevantCandidate({ artist: 'The Testers', album: 'Demo Album' }, tester), 'browsing keeps that artist\'s albums');
+check(isRelevantCandidate({ artist: 'The Testers', album: 'Totally Different Album' }, tester), 'browsing keeps albums with unrelated names');
+check(isRelevantCandidate({ artist: 'The Testers', album: 'Greatest Hits' }, tester), 'browsing keeps compilations by that artist');
+check(!isRelevantCandidate({ artist: 'Other Band', album: 'Demo Album' }, tester), 'browsing still rejects a different artist');
+check(!isRelevantCandidate({ artist: '', album: 'Demo Album' }, tester), 'browsing rejects results with no artist when an artist was asked for');
+
+// Title-only browsing shows releases that contain that track.
+check(isRelevantCandidate({ artist: 'X', album: 'Compilation', title: 'Sunset Drive' }, { title: 'Sunset Drive' }),
+  'a title-only browse keeps releases containing that track');
+check(!isRelevantCandidate({ artist: 'X', album: 'Compilation', title: 'Other Song' }, { title: 'Sunset Drive' }),
+  'a title-only browse rejects other tracks');
 
 if (failures.length) {
   console.error('\n' + failures.length + ' artwork unit check(s) failed:\n- ' + failures.join('\n- '));
