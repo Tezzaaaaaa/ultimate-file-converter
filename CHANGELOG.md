@@ -28,6 +28,19 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- Artwork searches no longer produce random covers. Results are now filtered by agreement, not just
+  sorted: a different artist, a different album, or a different song is discarded, while
+  deluxe/live/remastered editions of the right release are kept. A search with too little to go on
+  (a title alone, or a filename such as `audio_2024_05_01.mp3`) is not run at all, and the message
+  says so instead of showing unrelated covers.
+- Song titles and album names containing qualifiers ("Demo Album (Deluxe Edition)", "Song
+  (Remastered)") now match the plain release instead of scoring as a different record.
+- A file that already contains artwork offers that artwork first and preselected, instead of
+  replacing it with whatever a search returns.
+- Album names typed for one file no longer leak into the search for the next file.
+- Apple is no longer searched with the artist name alone, which filled the grid with unrelated
+  albums by that artist.
+
 - Large videos (over 100 MB) convert to MP4 about twice as fast (ultrafast preset, capped at 720p) and
   the conversion timeout is 90 minutes instead of 15, so multi-minute music videos finish on phones.
 - 10-bit/HDR video now converts to 8-bit H.264 MP4. The single-threaded WebAssembly x265 path never

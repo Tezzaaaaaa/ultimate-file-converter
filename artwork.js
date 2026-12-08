@@ -726,10 +726,25 @@ export function guessFromFileName(name) {
   // split the same way, so a leading track number is dropped before splitting.
   const withoutTrackNumber = clean(withoutNoise.replace(/^(?:\d{1,3}|[A-Za-z]\d)[\s._)\]]*[-.)]?\s+(?=\S)/, ''));
   const parts = (withoutTrackNumber || withoutNoise).split(/\s+[-–—]\s+|\s+-\s+/).map(clean).filter(Boolean);
-  if (parts.length >= 2) {
+  if (parts.length >= 2 && isSearchable(parts[0])) {
     return { artist: clean(parts[0].replace(/^\[?\d+[\])]?[\s._-]*/, '')), title: parts.slice(1).join(' - ') };
   }
-  return { artist: '', title: withoutTrackNumber || withoutNoise || base };
+  // "audio_2024_05_01" and "track 3" carry no song name, so nothing is guessed.
+  const title = withoutTrackNumber || withoutNoise || base;
+  return { artist: '', title: isSearchable(title) ? title : '' };
+}
+
+// A filename like "audio_2024_05_01.mp3" or "recording 3" produces a search
+// term that matches thousands of unrelated releases. Anything without a real
+// word in it is not searched.
+export function isSearchable(value) {
+  const text = clean(value);
+  if (text.length < 2) return false;
+  // Needs at least two letters in a row: "2024 05 01", "03" and "x" all fail.
+  if (!/[a-z]{2,}/i.test(normalise(text))) return false;
+  // Pure timestamps and camera-style names are not track titles.
+  if (/^\d{1,4}([\s._-]\d{1,4}){1,5}$/.test(text)) return false;
+  return true;
 }
 
 async function fetchWithTimeout(url, options = {}) {
@@ -795,7 +810,33 @@ export function normalise(value) {
     .replace(/['’`"]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 }
 
-// Similarity of two tag strings: exact, contained, or longest common subsequence.
+// Words that change a release but not the track it came from. They are ignored
+// when deciding whether two titles are "the same song", and punished when they
+// differ (a different artist on a collaboration is not the same release).
+const VERSION_WORDS = new Set(['live', 'remaster', 'remastered', 'remasterd', 'deluxe', 'edition', 'expanded',
+  'anniversary', 'acoustic', 'instrumental', 'mono', 'stereo', 'demo', 'radio', 'edit', 'version', 'mix',
+  'remix', 'reprise', 'bonus', 'single', 'ep', 'explicit', 'clean', 'original', 'soundtrack', 'ost']);
+
+function wordSet(value) {
+  return normalise(value).split(' ').filter(word => word && !VERSION_WORDS.has(word));
+}
+
+// Word overlap in both directions, ignoring release qualifiers. Symmetric, so
+// "Demo Album" matches "Demo Album Live" but not "Totally Different Album"
+// (which merely contains the word "Album").
+function sharedWords(a, b) {
+  const left = wordSet(a);
+  const right = wordSet(b);
+  if (!left.length || !right.length) return 0;
+  const rightSet = new Set(right);
+  const leftSet = new Set(left);
+  const forward = left.filter(word => rightSet.has(word)).length / left.length;
+  const backward = right.filter(word => leftSet.has(word)).length / right.length;
+  return Math.min(forward, backward);
+}
+
+// Similarity of two tag strings: exact, contained, or longest common subsequence,
+// never allowing a short string to score highly against a long unrelated one.
 export function similarity(a, b) {
   const left = normalise(a);
   const right = normalise(b);
@@ -803,6 +844,8 @@ export function similarity(a, b) {
   if (left === right) return 1;
   const shorter = left.length <= right.length ? left : right;
   const longer = shorter === left ? right : left;
+  // "The" matches "The Dark Side of the Moon" by substring; that is not a match.
+  if (shorter.length < 4 && shorter !== longer) return 0;
   let same;
   if (longer.includes(shorter)) same = shorter.length;
   else {
@@ -820,11 +863,54 @@ export function similarity(a, b) {
   return same / Math.max(left.length, right.length);
 }
 
+// How close one field is: the better of plain similarity and shared words, so
+// "Demo Album" / "Demo Album (Deluxe Edition)" counts as a match while
+// "Demo Album" / "Totally Different Album" does not.
+export function closeness(a, b) {
+  return Math.max(similarity(a, b), sharedWords(a, b) * 0.95);
+}
+
+// Accepting a candidate needs strong agreement on the fields we know about.
+// Anything less is noise: a search for one word matches hundreds of releases.
+export function isConfidentCandidate(candidate, tags, minimum = 0.82) {
+  let agree = 0;
+  let total = 0;
+  let compared = 0;
+  const weigh = (candidateValue, tagValue, weight) => {
+    if (!clean(tagValue) || !clean(candidateValue)) return;
+    const close = closeness(candidateValue, tagValue);
+    agree += weight * close;
+    total += weight;
+    compared += 1;
+  };
+  const artistClose = clean(tags.artist) && clean(candidate.artist) ? closeness(candidate.artist, tags.artist) : 0;
+  weigh(candidate.artist, tags.artist, 2);
+  weigh(candidate.album, tags.album, 1.5);
+  weigh(candidate.title, tags.title, 1.5);
+  if (!compared) return false;
+  // An album lookup returns the artist but no track title, so a single compared
+  // field is fine when it is the artist and it matches exactly.
+  if (compared === 1) {
+    if (artistClose >= 0.98) return true;
+    // Otherwise the one field has to be a distinctive album name ("Demo Album",
+    // not "Greatest Hits") matching almost exactly.
+    return Boolean(clean(candidate.album) && clean(tags.album)) && wordSet(tags.album).length >= 2 && closeness(candidate.album, tags.album) >= 0.95;
+  }
+  return total > 0 && agree / total >= minimum;
+}
+
 export function scoreCandidate(candidate, tags) {
   let score = 0;
-  if (tags.album) score += 3 * similarity(candidate.album, tags.album);
-  if (tags.title) score += 1.6 * similarity(candidate.title, tags.title);
-  if (tags.artist) score += 2 * similarity(candidate.artist, tags.artist);
+  if (tags.album) score += 3 * closeness(candidate.album, tags.album);
+  if (tags.title) score += 1.6 * closeness(candidate.title, tags.title);
+  if (tags.artist) score += 2 * closeness(candidate.artist, tags.artist);
+  // An unknown artist is only fine when the album or track matched exactly.
+  if (!clean(candidate.artist) && tags.artist) score -= 1.6;
+  if (clean(tags.artist) && clean(candidate.artist) && closeness(candidate.artist, tags.artist) < 0.5) {
+    // A different artist with a different album is a different record; do not
+    // let a shared word or two push it up the list.
+    if (!clean(candidate.album) || closeness(candidate.album, tags.album || '') < 0.5) score -= 3;
+  }
   if (!candidate.artworkUrl) score -= 5;
   if (!candidate.album) score -= 0.8;
   if (candidate.date && tags.date) score += 0.5 * (String(candidate.date).slice(0, 4) === String(tags.date).slice(0, 4) ? 1 : 0);
@@ -834,9 +920,9 @@ export function scoreCandidate(candidate, tags) {
 const searches = {
   async musicbrainz(tags) {
     const query = [];
-    if (tags.title) query.push('recording:"' + tags.title.replace(/"/g, '') + '"');
-    if (tags.artist) query.push('artist:"' + tags.artist.replace(/"/g, '') + '"');
-    if (tags.album) query.push('release:"' + tags.album.replace(/"/g, '') + '"');
+    if (isSearchable(tags.title)) query.push('recording:"' + tags.title.replace(/"/g, '') + '"');
+    if (isSearchable(tags.artist)) query.push('artist:"' + tags.artist.replace(/"/g, '') + '"');
+    if (isSearchable(tags.album)) query.push('release:"' + tags.album.replace(/"/g, '') + '"');
     if (!query.length) return [];
     const entity = tags.title ? 'recording' : 'release';
     const json = await fetchJson('https://musicbrainz.org/ws/2/' + entity + '/?fmt=json&limit=8&query=' + encodeURIComponent(query.join(' AND ')), { headers: { Accept: 'application/json' } });
@@ -864,21 +950,26 @@ const searches = {
   // Songs are searched first because a track pins down the exact release it came
   // from, then albums, then the artist alone for a file with only a name.
   async apple(tags) {
-    const artist = clean(tags.artist);
-    const album = clean(tags.album);
-    const title = clean(tags.title);
+    // Each field is only used when it actually looks like a name, so a file
+    // called "recording 3" does not send "recording 3" to Apple.
+    const artist = isSearchable(tags.artist) ? clean(tags.artist) : '';
+    const album = isSearchable(tags.album) ? clean(tags.album) : '';
+    const title = isSearchable(tags.title) ? clean(tags.title) : '';
     if (!artist && !album && !title) return [];
     const out = [];
     if (title) out.push(...(await appleStore('search', { term: [artist, title].filter(Boolean).join(' '), media: 'music', entity: 'song', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'song')));
     if (album) out.push(...(await appleStore('search', { term: [artist, album].filter(Boolean).join(' '), media: 'music', entity: 'album', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'album')));
     if (title && !album) out.push(...(await appleStore('search', { term: [artist, title].filter(Boolean).join(' '), media: 'music', entity: 'album', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'album')));
-    if (!out.length && artist) out.push(...(await appleStore('search', { term: artist, media: 'music', entity: 'album', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'album')));
+    // Deliberately no "search the artist alone" fallback: it fills the grid with
+    // every other release by that artist, which is not this song's cover.
     return out.filter(candidate => candidate.artworkUrl);
   },
 
   async deezer(tags) {
-    const term = clean([tags.artist, tags.album || tags.title].filter(Boolean).join(' '));
-    if (!term) return [];
+    const term = clean([isSearchable(tags.artist) ? tags.artist : '', isSearchable(tags.album) ? tags.album : isSearchable(tags.title) ? tags.title : ''].filter(Boolean).join(' '));
+    // One vague word searches half the catalogue, so a single short word is not
+    // sent on its own.
+    if (!term || (term.split(' ').length === 1 && !isSearchable(tags.artist))) return [];
     const json = await fetchJson('https://api.deezer.com/search/album?limit=10&q=' + encodeURIComponent(term));
     return (json.data || []).map(item => ({
       source: 'Deezer',
@@ -892,10 +983,12 @@ const searches = {
 
   async fanart(tags) {
     // Wikipedia's lead image is often the album cover; useful for obscure acts
-    // that streaming catalogues miss.
-    const term = clean(tags.album || tags.title);
+    // that streaming catalogues miss. It is only useful with a real album name:
+    // a bare track title matches articles about the phrase, not the record.
+    const term = isSearchable(tags.album) ? clean(tags.album) : '';
     if (!term) return [];
-    const json = await fetchJson('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=1000&generator=search&gsrlimit=6&gsrsearch=' + encodeURIComponent(term + ' album'));
+    const json = await fetchJson('https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageimages&piprop=thumbnail&pithumbsize=1000&generator=search&gsrlimit=6&gsrsearch=' +
+      encodeURIComponent(term.includes('(album)') ? term : term + ' album'));
     return Object.values(json.query?.pages || {}).map(page => ({
       source: 'Wikipedia',
       provider: 'wikipedia',
@@ -939,13 +1032,24 @@ export async function findArtworkCandidates(tags, options = {}) {
   const batches = await Promise.allSettled(providers.map(name => searches[name]?.(used) || []));
   const candidates = [];
   for (const batch of batches) if (batch.status === 'fulfilled' && Array.isArray(batch.value)) candidates.push(...batch.value);
+  // A search only makes sense with at least two of title/artist/album, or one
+  // exact album name. Anything less matches hundreds of unrelated releases and
+  // the grid fills with noise.
+  const fields = ['title', 'artist', 'album'].filter(key => isSearchable(used[key]));
+  const usable = fields.length >= 2 || (fields.length === 1 && fields[0] === 'album' && wordSet(used.album).length >= 2);
+  if (!usable) return { query: used, candidates: [], searched: false, reason: 'no-search-text' };
+
   const scored = candidates
     .filter(candidate => candidate && candidate.artworkUrl)
+    // Only keep results that actually agree with the file. This is what stops a
+    // one-word query from producing a page of random covers.
+    .filter(candidate => isConfidentCandidate(candidate, used))
     .map(candidate => ({ ...candidate, score: scoreCandidate(candidate, used) }))
     .sort((a, b) => b.score - a.score);
   const seen = new Set();
   return {
     query: used,
+    searched: true,
     candidates: scored.filter(candidate => {
       const key = candidate.artworkUrl.replace(/^https?:/, '');
       if (seen.has(key)) return false;
@@ -1389,7 +1493,10 @@ export async function analyseFile(file) {
     search: { title: tags.title || guess.title, artist: tags.artist || guess.artist, album: tags.album || '' },
     hasTags,
     hasArtwork: Boolean(artwork),
-    artwork: artwork ? { mime: artwork.mime, bytes: artwork.data.length } : null,
+    artwork: artwork ? { mime: artwork.mime, bytes: artwork.data.length,
+      // The data is kept so a file's own cover can be reused instead of replaced
+      // by whatever a search returns.
+      data: artwork.data || null } : null,
     native: canEmbedNatively,
     method: containerWriters[container] || containerWriters.unknown
   };
@@ -1411,6 +1518,7 @@ export async function embedArtwork(file, artwork, { tags = {} } = {}) {
 
 // Used by the regression suite and by callers that already hold a buffer.
 export const artworkInternals = {
+  isConfidentCandidate, closeness, isSearchable, sharedWords,
   buildId3, buildFlacPicture, buildVorbisComments, buildMp4: writeMp4,
   readId3, readFlacBlocks, readMp4, readOggComments, readAsfTags, readRiffInfo, readMatroskaPicture, detectContainer, locateId3Payload, artworkOutput,
   similarity, scoreCandidate, guessFromFileName, pictureBlockBase64
