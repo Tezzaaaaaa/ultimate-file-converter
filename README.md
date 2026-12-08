@@ -41,6 +41,11 @@ download.
 4. If nothing matches, the tool shows the **song title, artist and album** it searched for and lets
    you correct them and search again — so a file with no tags, a typo or an awkward title can still
    be matched by typing what the track actually is.
+   Typing into those fields **browses** instead of matching: an artist on its own lists every album
+   that artist has (Deezer's artist catalogue, MusicBrainz releases and Apple's album catalogue),
+   a song title lists the releases containing it, and both can be combined. Browsing filters by
+   *relevance* — results must be by that artist — so the list is a discography, not noise, and
+   nothing is preselected.
 5. Still nothing? Paste an **Apple Music link** (the same idea as the
    [Apple Music Artwork Finder](https://bendodson.com/projects/apple-music-artwork-finder/)) and the
    artwork is taken straight from that release, or paste any image URL.

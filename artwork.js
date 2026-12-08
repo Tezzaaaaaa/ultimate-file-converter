@@ -899,6 +899,51 @@ export function isConfidentCandidate(candidate, tags, minimum = 0.82) {
   return total > 0 && agree / total >= minimum;
 }
 
+// Whether the artist field is worth a discography lookup on its own.
+function likelyArtist(tags) {
+  return isSearchable(tags.artist) && wordSet(tags.artist).length >= 1;
+}
+
+// Browsing is the flip side of matching: the user is asking "show me this
+// artist's albums", so a candidate only has to be by that artist (or contain
+// that title). Disagreement on album or track is the point, not a flaw.
+export function isRelevantCandidate(candidate, tags) {
+  const artist = clean(tags.artist);
+  const title = clean(tags.title);
+  const album = clean(tags.album);
+  const hasArtist = Boolean(clean(candidate.artist));
+  const artistClose = hasArtist && artist ? closeness(candidate.artist, artist) : 0;
+  const titleClose = clean(candidate.title) && title ? closeness(candidate.title, title) : 0;
+  const albumClose = clean(candidate.album) && album ? closeness(candidate.album, album) : 0;
+
+  if (artist) {
+    // The artist has to match: "show every album by this artist" must not
+    // include other artists, or browsing turns into the noise problem again.
+    // Album and track names are then unconstrained — listing the discography is
+    // the whole point — and only affect the order.
+    return hasArtist && artistClose >= 0.8;
+  }
+  if (title) return titleClose >= 0.6 || albumClose >= 0.6;
+  if (album) return albumClose >= 0.6;
+  return false;
+}
+
+// Ranking for browse results: the artist first, then how well the album or
+// track matches what was typed. Stable and simple so the grid keeps a sensible
+// order without hiding anything.
+export function scoreBrowsedCandidate(candidate, tags) {
+  const artistClose = clean(tags.artist) && clean(candidate.artist) ? closeness(candidate.artist, tags.artist) : 0;
+  const albumClose = clean(tags.album) && clean(candidate.album) ? closeness(candidate.album, tags.album) : 0;
+  const titleClose = clean(tags.title) && clean(candidate.title) ? closeness(candidate.title, tags.title) : 0;
+  let score = artistClose * 2;
+  if (clean(tags.album)) score += albumClose * 1.5;
+  if (clean(tags.title)) score += Math.max(titleClose, albumClose) * 1.5;
+  // Prefer results that name the release over bare track hits, so the grid
+  // reads like a discography.
+  if (clean(candidate.album)) score += 0.4;
+  return score;
+}
+
 export function scoreCandidate(candidate, tags) {
   let score = 0;
   if (tags.album) score += 3 * closeness(candidate.album, tags.album);
@@ -918,12 +963,27 @@ export function scoreCandidate(candidate, tags) {
 }
 
 const searches = {
-  async musicbrainz(tags) {
+  async musicbrainz(tags, options = {}) {
     const query = [];
     if (isSearchable(tags.title)) query.push('recording:"' + tags.title.replace(/"/g, '') + '"');
     if (isSearchable(tags.artist)) query.push('artist:"' + tags.artist.replace(/"/g, '') + '"');
     if (isSearchable(tags.album)) query.push('release:"' + tags.album.replace(/"/g, '') + '"');
     if (!query.length) return [];
+    // Browsing: ask for the artist's releases rather than matching a recording,
+    // which returns the discography instead of one track's album.
+    if (options.browse && !clean(tags.album) && likelyArtist(tags)) {
+      const json = await fetchJson('https://musicbrainz.org/ws/2/release/?fmt=json&limit=40&query=' + encodeURIComponent('artist:"' + tags.artist.replace(/"/g, '') + '"'), { headers: { Accept: 'application/json' } });
+      const rows = (json.releases || []).map(release => ({
+        source: 'MusicBrainz',
+        provider: 'musicbrainz',
+        title: '',
+        artist: release.artistCredit?.[0]?.name || clean(tags.artist),
+        album: release.title || '',
+        date: (release.date || '').slice(0, 4),
+        artworkUrl: release.id ? 'https://coverartarchive.org/release/' + release.id + '/front-1000' : ''
+      }));
+      if (rows.length) return rows.filter(row => row.artworkUrl);
+    }
     const entity = tags.title ? 'recording' : 'release';
     const json = await fetchJson('https://musicbrainz.org/ws/2/' + entity + '/?fmt=json&limit=8&query=' + encodeURIComponent(query.join(' AND ')), { headers: { Accept: 'application/json' } });
     const rows = entity === 'recording' ? (json.recordings || []) : (json.releases || []);
@@ -949,23 +1009,56 @@ const searches = {
   // Apple Music's store catalogue, as browsed by the Apple Music Artwork Finder.
   // Songs are searched first because a track pins down the exact release it came
   // from, then albums, then the artist alone for a file with only a name.
-  async apple(tags) {
+  async apple(tags, options = {}) {
     // Each field is only used when it actually looks like a name, so a file
     // called "recording 3" does not send "recording 3" to Apple.
     const artist = isSearchable(tags.artist) ? clean(tags.artist) : '';
     const album = isSearchable(tags.album) ? clean(tags.album) : '';
     const title = isSearchable(tags.title) ? clean(tags.title) : '';
     if (!artist && !album && !title) return [];
+    const ask = async (params, entity) => (await appleStore('search', { ...params, media: 'music', entity, limit: options.browse ? '50' : '10' }).catch(() => [])).map(row => appleCandidate(row, entity === 'song' ? 'song' : 'album'));
+
+    if (options.browse) {
+      // Browsing: the album catalogue for that artist is the discography, and a
+      // track search adds the releases only the song carries. Duplicates are
+      // removed later, so asking for both is cheap and gives fuller cover art.
+      const out = [];
+      if (artist) out.push(...await ask({ term: artist }, 'album'));
+      if (title) out.push(...await ask({ term: [artist, title].filter(Boolean).join(' ') }, 'album'));
+      if (title) out.push(...await ask({ term: [artist, title].filter(Boolean).join(' ') }, 'song'));
+      if (album) out.push(...await ask({ term: [artist, album].filter(Boolean).join(' ') }, 'album'));
+      return out.filter(candidate => candidate.artworkUrl);
+    }
+
     const out = [];
-    if (title) out.push(...(await appleStore('search', { term: [artist, title].filter(Boolean).join(' '), media: 'music', entity: 'song', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'song')));
-    if (album) out.push(...(await appleStore('search', { term: [artist, album].filter(Boolean).join(' '), media: 'music', entity: 'album', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'album')));
-    if (title && !album) out.push(...(await appleStore('search', { term: [artist, title].filter(Boolean).join(' '), media: 'music', entity: 'album', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'album')));
-    // Deliberately no "search the artist alone" fallback: it fills the grid with
-    // every other release by that artist, which is not this song's cover.
+    if (title) out.push(...await ask({ term: [artist, title].filter(Boolean).join(' ') }, 'song'));
+    if (album) out.push(...await ask({ term: [artist, album].filter(Boolean).join(' ') }, 'album'));
+    if (title && !album) out.push(...await ask({ term: [artist, title].filter(Boolean).join(' ') }, 'album'));
+    // Deliberately no "search the artist alone" fallback when matching a file:
+    // it fills the grid with every other release by that artist, which is not
+    // this song's cover. Browsing (above) asks for exactly that.
     return out.filter(candidate => candidate.artworkUrl);
   },
 
-  async deezer(tags) {
+  async deezer(tags, options = {}) {
+    // Deezer has a real artist endpoint, so browsing an artist is exact and can
+    // list the whole catalogue rather than a text match.
+    if (options.browse && isSearchable(tags.artist)) {
+      const found = await fetchJson('https://api.deezer.com/search/artist?limit=1&q=' + encodeURIComponent(clean(tags.artist))).catch(() => null);
+      const id = found?.data?.[0]?.id;
+      if (id) {
+        const albums = await fetchJson('https://api.deezer.com/artist/' + id + '/albums?limit=50').catch(() => null);
+        const rows = (albums?.data || []).map(item => ({
+          source: 'Deezer',
+          provider: 'deezer',
+          title: '',
+          artist: found.data[0].name || clean(tags.artist),
+          album: item.title || '',
+          artworkUrl: item.cover_xl || item.cover_big || ''
+        }));
+        if (rows.length) return rows.filter(row => row.artworkUrl);
+      }
+    }
     const term = clean([isSearchable(tags.artist) ? tags.artist : '', isSearchable(tags.album) ? tags.album : isSearchable(tags.title) ? tags.title : ''].filter(Boolean).join(' '));
     // One vague word searches half the catalogue, so a single short word is not
     // sent on its own.
@@ -1028,16 +1121,36 @@ export async function artworkProvidersStatus() {
 // produces a sensible search.
 export async function findArtworkCandidates(tags, options = {}) {
   const used = { ...guessFromFileName(tags.fileName || ''), ...Object.fromEntries(Object.entries(tags).filter(([, value]) => clean(value))) };
+  // Two jobs with different rules:
+  //  - matching a file ("find this track's cover"): needs strong agreement, and
+  //    shows nothing rather than guessing;
+  //  - browsing ("show me this artist's albums"): the artist or title is the
+  //    subject, so every release that matches it is listed.
+  const browse = options.mode === 'browse';
   const providers = options.providers && options.providers.length ? options.providers : artworkProviders;
-  const batches = await Promise.allSettled(providers.map(name => searches[name]?.(used) || []));
+  const batches = await Promise.allSettled(providers.map(name => searches[name]?.(used, { browse }) || []));
   const candidates = [];
   for (const batch of batches) if (batch.status === 'fulfilled' && Array.isArray(batch.value)) candidates.push(...batch.value);
+
+  if (browse) {
+    // Browsing only needs something to browse: an artist, a title or an album.
+    if (!['title', 'artist', 'album'].some(key => isSearchable(used[key]))) {
+      return { query: used, candidates: [], searched: false, reason: 'no-search-text', mode: 'browse' };
+    }
+    const scored = candidates
+      .filter(candidate => candidate && candidate.artworkUrl)
+      .filter(candidate => isRelevantCandidate(candidate, used))
+      .map(candidate => ({ ...candidate, score: scoreBrowsedCandidate(candidate, used) }))
+      .sort((a, b) => b.score - a.score);
+    return { query: used, searched: true, mode: 'browse', candidates: uniqueReleases(scored, 40) };
+  }
+
   // A search only makes sense with at least two of title/artist/album, or one
-  // exact album name. Anything less matches hundreds of unrelated releases and
-  // the grid fills with noise.
+  // distinctive album name. Anything less matches hundreds of unrelated releases
+  // and the grid fills with noise.
   const fields = ['title', 'artist', 'album'].filter(key => isSearchable(used[key]));
   const usable = fields.length >= 2 || (fields.length === 1 && fields[0] === 'album' && wordSet(used.album).length >= 2);
-  if (!usable) return { query: used, candidates: [], searched: false, reason: 'no-search-text' };
+  if (!usable) return { query: used, candidates: [], searched: false, reason: 'no-search-text', mode: 'match' };
 
   const scored = candidates
     .filter(candidate => candidate && candidate.artworkUrl)
@@ -1046,17 +1159,24 @@ export async function findArtworkCandidates(tags, options = {}) {
     .filter(candidate => isConfidentCandidate(candidate, used))
     .map(candidate => ({ ...candidate, score: scoreCandidate(candidate, used) }))
     .sort((a, b) => b.score - a.score);
+  return { query: used, searched: true, mode: 'match', candidates: uniqueReleases(scored, 12) };
+}
+
+// One card per release: several providers return the same album, and a track
+// search returns several tracks from it. Deduping by artwork URL alone would
+// keep the same album three times when each source hosts a different image.
+function uniqueReleases(candidates, limit) {
   const seen = new Set();
-  return {
-    query: used,
-    searched: true,
-    candidates: scored.filter(candidate => {
-      const key = candidate.artworkUrl.replace(/^https?:/, '');
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    }).slice(0, 12)
-  };
+  const out = [];
+  for (const candidate of candidates) {
+    const release = (normalise(candidate.album || '') + '|' + normalise(candidate.artist || '')).trim();
+    const key = release === '|' ? candidate.artworkUrl.replace(/^https?:/, '') : release;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(candidate);
+    if (out.length >= limit) break;
+  }
+  return out;
 }
 
 export async function downloadArtwork(url, options = {}) {
@@ -1518,7 +1638,7 @@ export async function embedArtwork(file, artwork, { tags = {} } = {}) {
 
 // Used by the regression suite and by callers that already hold a buffer.
 export const artworkInternals = {
-  isConfidentCandidate, closeness, isSearchable, sharedWords,
+  isConfidentCandidate, isRelevantCandidate, scoreBrowsedCandidate, closeness, isSearchable, sharedWords,
   buildId3, buildFlacPicture, buildVorbisComments, buildMp4: writeMp4,
   readId3, readFlacBlocks, readMp4, readOggComments, readAsfTags, readRiffInfo, readMatroskaPicture, detectContainer, locateId3Payload, artworkOutput,
   similarity, scoreCandidate, guessFromFileName, pictureBlockBase64

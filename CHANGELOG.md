@@ -6,6 +6,12 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- Searching an artist, a song title, or both now **browses** rather than matching: an artist alone
+  lists every album that artist has, including compilations and releases with unrelated names. Uses
+  Deezer's artist catalogue, MusicBrainz releases and Apple's album catalogue. Browsing keeps only
+  results by that artist, preselects nothing, scrolls the grid for large discographies, and shows
+  what it is listing. Matching a file's own cover keeps its strict rules.
+
 - Album artwork searches Apple Music first, then MusicBrainz, Deezer and Wikipedia. Apple's 100 px
   thumbnail is upgraded to the 3000 px store artwork, and the search retries across storefronts.
 - When no cover matches, the artwork tool now shows editable **song title, artist and album** fields
