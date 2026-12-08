@@ -52,6 +52,17 @@ jobs:
         uses: actions/upload-pages-artifact@v4
         with:
           path: dist
+      # The Pages API intermittently reports a freshly uploaded artifact as
+      # missing, which fails the run and leaves the site on the old build. One
+      # retry after a short pause recovers from it.
       - name: Deploy to GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before retrying Pages
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: Retry the Pages deployment
+        id: deployment-retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
