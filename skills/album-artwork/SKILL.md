@@ -33,9 +33,16 @@ regression suite is `tests/artwork.mjs`.
    release), Cover Art Archive, Deezer and Wikipedia. Search text is title/artist/album from the
    tags, or `Artist - Title` from the filename when the file is untagged. Apple store artwork is
    requested at 3000 px rather than the 100 px thumbnail the API returns.
-3. **Rank.** Score candidates with weighted string similarity: album 3, artist 2, title 1.6,
-   plus a small year bonus. Reject candidates with no artwork. Only preselect a candidate whose
-   score is high enough to be unambiguous; otherwise show the grid and let the user choose.
+3. **Rank and filter.** Score candidates with weighted similarity (album 3, artist 2, title 1.6, year
+   bonus) and then *discard* any that do not actually agree with the file: a different artist, a
+   different album or a different song. Release qualifiers (live, deluxe, remastered) are ignored so
+   those editions still match. Reject candidates with no artwork. Only preselect a candidate whose
+   score is unambiguous.
+   - Do not search at all without at least two of title/artist/album (or one distinctive album name):
+     a one-word query matches hundreds of unrelated releases and looks random.
+   - Never search with the artist alone.
+   - Never invent a search term from a filename like `audio_2024_05_01` or `track 3`.
+   - Offer the file's own embedded artwork first when it already has one.
 4. **Ask when it fails.** If nothing matches, or the file has no tags at all, show editable song
    title / artist / album fields (pre-filled with what was read) and search again. Also accept an
    Apple Music link — the same approach as bendodson.com's Apple Music Artwork Finder — and take the

@@ -57,15 +57,17 @@ try{
       const wrap=results=>route.fulfill({status:200,contentType:'text/javascript',body:callback+'('+JSON.stringify({resultCount:results.length,results})+');'});
       if(url.pathname.endsWith('/lookup'))return wrap([{trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]);
       if(entity==='song'){
-        return wrap(term.includes('sunset drive')?[{trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]:[]);
+        // A vague term ("2024 05 01") must not match: real services do return
+        // junk for those, and the tool has to reject it.
+        return wrap(/sunset drive/.test(term)?[{trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]:[]);
       }
-      if(entity==='album'&&term.includes('no such record'))return wrap([{collectionName:'Hidden Gem',artistName:'Obscure Act',releaseDate:'1999-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]);
+      if(entity==='album'&&/neon lights/.test(term))return wrap([{collectionName:'Midnight City',artistName:'Obscure Act',releaseDate:'2019-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]);
       return wrap([]);
     }
     const entity=url.searchParams.get('entity');
     const term=(url.searchParams.get('term')||'').toLowerCase();
     if(entity==='song'){
-      if(!term.includes('sunset drive'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:0,results:[]})});
+      if(!/sunset drive/.test(term))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:0,results:[]})});
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:1,results:[
         {trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}
       ]})});
@@ -74,9 +76,12 @@ try{
       // Only the album search knows "Some Other Record"; the song search does not,
       // so the album and artist fallbacks still get exercised.
       if(term.includes('other'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:0,results:[]})});
-      if(term.includes('no such record')){
+      // The typed search: "Neon Lights" by Obscure Act lives on "Midnight City".
+      // Note the album name does not contain the title, so only a real
+      // artist+title agreement gets this through the filter.
+      if(/neon lights/.test(term)){
         return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:1,results:[
-          {collectionName:'Hidden Gem',artistName:'Obscure Act',releaseDate:'1999-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}
+          {collectionName:'Midnight City',artistName:'Obscure Act',releaseDate:'2019-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}
         ]})});
       }
       return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:0,results:[]})});
@@ -221,19 +226,35 @@ try{
   // for, so it is the one that must never dead-end.
   const cards=await attach('fixture-untagged.mp3');
   note(cards===0,'an untagged file with no match asks for the song details');
+  note((await page.locator('#artSearchTitle').inputValue())==='' && (await page.locator('#artSearchAlbum').inputValue())==='',
+    'an untagged file starts with no invented title or album');
   const searchVisible=await page.locator('#artSearch').isVisible();
   note(searchVisible,'the song title, artist and album fields are offered when the lookup fails');
-  note(/Type a song title and artist|Add a song title/.test(await page.locator('#artStatus').textContent()+await page.locator('#artSearchHint').textContent()),
-    'the failure message says what to type');
-  await page.locator('#artSearchTitle').fill('Hidden Gem');
+  note(/Not enough detail to search with|Type the song title and artist/.test(await page.locator('#artStatus').textContent()+await page.locator('#artSearchHint').textContent()),
+    'the failure message says what to type, instead of showing random covers');
+  note(await page.locator('.artwork-card').count()===0, 'no random covers are offered for a vague file');
+  await page.locator('#artSearchTitle').fill('Neon Lights');
   await page.locator('#artSearchArtist').fill('Obscure Act');
   await page.locator('#artSearchGo').click();
   await page.waitForFunction(()=>document.querySelectorAll('.artwork-card').length>0,null,{timeout:60000});
   note(await page.locator('.artwork-card').count()>0,'correcting the text finds the cover');
+  const typedSearches=appleSearches.filter(url=>(url.searchParams.get('term')||'').toLowerCase().includes('neon lights'));
+  note(typedSearches.length>0&&typedSearches.every(url=>!(url.searchParams.get('term')||'').includes('Demo Album')),
+    'no stale album name from a previous file leaks into the new search');
   await page.locator('.artwork-card').first().click();
   await page.locator('#artApply').click();
   await page.waitForFunction(()=>!document.querySelector('#artResult').hidden||document.querySelector('#artStatus').dataset.tone==='error',null,{timeout:120000});
   note(!(await page.locator('#artResult').evaluate(element=>element.hidden)),'the cover found from typed details can be embedded');
+
+  // Junk rejection: a well-tagged file queried against providers that return
+  // same-titled releases by other artists must show only the real match, and a
+  // title-only file must show nothing at all rather than random covers.
+  await attach('fixture-tagged.mp3');
+  const grid=await page.locator('.artwork-card small').allTextContents();
+  note(grid.length>0,'the real match is still found');
+  note(grid.every(text=>/The Testers/.test(text)),'covers by other artists with a similar title are rejected');
+  // The ranking rules themselves are unit-tested in tests/artwork-units.mjs;
+  // here the point is that the grid the browser shows obeys them.
 
   // A pasted Apple Music link takes its artwork straight from that release.
   await attach('fixture-untagged.mp3');

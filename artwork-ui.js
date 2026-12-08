@@ -90,6 +90,9 @@ function resetAll() {
   artGrid.innerHTML = '';
   artUrl.value = '';
   artAppleUrl.value = '';
+  artSearchTitle.value = '';
+  artSearchArtist.value = '';
+  artSearchAlbum.value = '';
   artSearch.hidden = true;
   hideStatus();
 }
@@ -148,9 +151,9 @@ async function handleFile(file) {
     const found = await findArtworkCandidates(analysis.tags, { fileName: file.name });
     if (id !== runId) return;
     fillSearchFields(found.query || analysis.search || {});
-    candidates = found.candidates;
+    candidates = [...ownArtworkCandidate(analysis), ...found.candidates];
     if (!candidates.length) {
-      await showNoCandidates(found.query || analysis.search || {});
+      await showNoCandidates(found.query || analysis.search || {}, found);
       return;
     }
     renderCandidates(found);
@@ -166,18 +169,42 @@ async function handleFile(file) {
 
 /* ------------------------------------------------------------------ search */
 
+// A file that already has a cover does not need one looked up: its own artwork
+// is offered first (and preselected), so a replacement never happens by accident.
+function ownArtworkCandidate(analysis) {
+  const picture = analysis?.artwork;
+  if (!picture?.data || !picture.data.length) return [];
+  let url = '';
+  try {
+    url = URL.createObjectURL(new Blob([picture.data], { type: picture.mime || 'image/jpeg' }));
+  } catch { return []; }
+  return [{
+    source: 'In this file',
+    provider: 'file',
+    title: clean(analysis.tags.title),
+    artist: clean(analysis.tags.artist),
+    album: clean(analysis.tags.album),
+    date: clean(analysis.tags.date),
+    artworkUrl: url,
+    artwork: { data: picture.data, mime: picture.mime || 'image/jpeg' },
+    score: 99
+  }];
+}
+
 // The fields are pre-filled as soon as the file is read, so they show exactly
 // what is being searched for and can be corrected without retyping everything.
 function fillSearchFields(query) {
   artSearch.hidden = false;
-  if (!artSearchTitle.value) artSearchTitle.value = clean(query.title);
-  if (!artSearchArtist.value) artSearchArtist.value = clean(query.artist);
-  if (!artSearchAlbum.value) artSearchAlbum.value = clean(query.album);
+  // Always overwritten: a value typed for a previous file must not leak into
+  // this one's search and pull in an unrelated release.
+  artSearchTitle.value = clean(query.title);
+  artSearchArtist.value = clean(query.artist);
+  artSearchAlbum.value = clean(query.album);
 }
 
 // Nothing was found: say what was searched for, which services answered, and
 // offer the two ways out (edit the text, or paste a link).
-async function showNoCandidates(query) {
+async function showNoCandidates(query, found = {}) {
   artCandidates.hidden = false;
   artCandidatesTitle.textContent = 'No cover found automatically';
   artActions.hidden = false;
@@ -190,10 +217,20 @@ async function showNoCandidates(query) {
     setStatus('The artwork services could not be reached, so nothing was searched. Type the song title and artist below, paste an image URL, or paste an Apple Music link.', 'error');
     return;
   }
+  if (found.searched === false) {
+    // Nothing usable was sent, so this is not a "no match" — say so plainly.
+    artSearchHint.textContent = clean(query.artist) || clean(query.album) || clean(query.title)
+      ? 'A title on its own matches too many records, so nothing was searched. Add the artist or the album too.'
+      : 'This file has no usable tags. Type the song title and artist, or the album name, and search again.';
+    setStatus('Not enough detail to search with, so no results were shown.' +
+      (described ? ' Only "' + described + '" was found.' : '') +
+      ' Add the song title and artist (or an album name) below, or use an image URL or Apple Music link.', 'warn');
+    return;
+  }
   artSearchHint.textContent = clean(query.artist) || clean(query.album) || clean(query.title)
-    ? 'Nothing matched. Correct the song title, artist or album below and search again.'
+    ? 'Nothing matched closely enough, so no random covers are shown. Correct the details below and search again.'
     : 'This file has no tags. Type the song title and artist, or the album name, and search again.';
-  setStatus((described ? 'No cover was found for ' + described + '.' : 'This file has no title, artist or album to search with.') +
+  setStatus((described ? 'No cover matched ' + described + ' closely enough.' : 'This file has no title, artist or album to search with.') +
     ' Add a song title and artist below, search again, or use an image URL or Apple Music link.', 'warn');
 }
 
@@ -223,11 +260,14 @@ async function runSearch(event) {
     artSearch.hidden = false;
     if (!candidates.length) {
       artCandidates.hidden = false;
-      artCandidatesTitle.textContent = 'No cover found for that search';
+      artCandidatesTitle.textContent = found.searched === false ? 'Add more detail to search' : 'No close match for that search';
       artActions.hidden = false;
-      artSearchHint.textContent = 'Still nothing. Try just the album name, or use an image URL or Apple Music link below.';
-      setStatus('No cover was found for ' + [query.artist, query.album || query.title].filter(Boolean).join(' – ') +
-        '. Try a different spelling, or use an image URL or Apple Music link below.', 'warn');
+      artSearchHint.textContent = found.searched === false
+        ? 'A title on its own matches too many records. Add the artist or the album name.'
+        : 'Nothing matched closely enough, so nothing is shown. Check the spelling, try the album name, or use an image URL or Apple Music link below.';
+      setStatus(found.searched === false
+        ? 'A title on its own is not enough to search with. Add the artist or the album name.'
+        : 'No cover matched ' + [query.artist, query.album || query.title].filter(Boolean).join(' – ') + ' closely enough, so no random covers are shown.', 'warn');
       return;
     }
     renderCandidates(found);
@@ -296,13 +336,15 @@ function renderCandidates(found) {
   artCandidates.hidden = false;
   artActions.hidden = false;
   artSearch.hidden = false;
-  artCandidatesTitle.textContent = 'Suggested covers · ' + candidates.length;
+  const own = candidates[0]?.provider === 'file';
+  artCandidatesTitle.textContent = (own ? 'Artwork already in the file' : 'Suggested covers') +
+    ' · ' + candidates.length;
   const query = found.query || {};
   renderCards();
   // A loose match is never auto-chosen: the first result is only preselected
   // when it is clearly the right release.
   const best = candidates[0];
-  if (best && best.score >= 2.5) selectCandidate(best);
+  if (best && (best.provider === 'file' || best.score >= 2.5)) selectCandidate(best);
   else {
     setStatus('Found ' + candidates.length + ' possible cover' + (candidates.length === 1 ? '' : 's') +
       (query.artist || query.title ? ' for ' + [query.artist, query.title].filter(Boolean).join(' – ') : '') +

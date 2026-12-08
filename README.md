@@ -32,16 +32,24 @@ download.
 2. The tags (or, for an untagged file, the filename) are used to search Apple Music, MusicBrainz and
    the Cover Art Archive, Deezer and Wikipedia. Candidates are scored against the file's title,
    artist and album, and the best match is preselected.
-3. If nothing matches, the tool shows the **song title, artist and album** it searched for and lets
+3. Results are filtered, not just sorted: a cover is only offered when it actually agrees with the
+   file. A same-titled release by another artist, or the right song on a different album, is
+   discarded, and a vague search (a title alone, or a filename like `audio_2024_05_01`) is not run at
+   all rather than filling the grid with unrelated covers. Deluxe/live/remastered editions of the
+   right release still count as a match. A file that already has artwork offers its own cover first,
+   so nothing is replaced by accident.
+4. If nothing matches, the tool shows the **song title, artist and album** it searched for and lets
    you correct them and search again — so a file with no tags, a typo or an awkward title can still
    be matched by typing what the track actually is.
-4. Still nothing? Paste an **Apple Music link** (the same idea as the
+5. Still nothing? Paste an **Apple Music link** (the same idea as the
    [Apple Music Artwork Finder](https://bendodson.com/projects/apple-music-artwork-finder/)) and the
    artwork is taken straight from that release, or paste any image URL.
-5. Pick a cover and press **Embed artwork**. The image is centre-cropped to a square, resized to
+6. Pick a cover and press **Embed artwork**. The image is centre-cropped to a square, resized to
    1000 px and re-encoded, so oversized or oddly shaped covers are handled.
 
-Apple Music is the first service searched because its catalogue is the largest of the free ones. Its
+Apple Music is the first service searched because its catalogue is the largest of the free ones. The
+search is deliberately narrow: Apple is queried with the artist plus the album or track, and never
+with the artist alone (that returns every other release by that artist). Its
 store API is keyless, and the 100 px thumbnail it returns is rewritten to the 3000 px
 `…/3000x3000bb.jpg` file before download. If a storefront does not list a release, the search retries
 across several regions; the same link reading powers the Apple Music link box, which accepts album,

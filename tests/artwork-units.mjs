@@ -2,7 +2,8 @@
 // Apple Music link parsing, the artwork size upgrade, filename guessing and
 // candidate ranking. Run with `npm run test:artwork-units`.
 
-import { parseAppleMusicUrl, appleArtworkUrl, guessFromFileName, scoreCandidate, similarity } from '../artwork.js';
+import { parseAppleMusicUrl, appleArtworkUrl, guessFromFileName, scoreCandidate, similarity,
+  closeness, isConfidentCandidate, isSearchable } from '../artwork.js';
 
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); console.log((ok ? 'PASS: ' : 'FAIL: ') + message); };
@@ -39,6 +40,38 @@ const wrong = { title: 'Something Else', artist: 'Another Band', album: 'Wrong R
 check(scoreCandidate(right, tags) > scoreCandidate(wrong, tags), 'the right release outranks a wrong one');
 check(scoreCandidate({ ...right, artworkUrl: '' }, tags) < scoreCandidate({ ...right, artworkUrl: 'x' }, tags), 'a candidate without artwork is ranked down');
 check(similarity('Sunset Drive', 'sunset drive') === 1, 'similarity ignores case and spacing');
+
+// --- junk rejection ----------------------------------------------------------
+// These are the rules that stop a vague search turning into random covers.
+const album = { title: 'Sunset Drive', artist: 'The Testers', album: 'Demo Album', date: '2016' };
+const same = candidate => ({ title: 'Sunset Drive', artist: 'The Testers', album: 'Demo Album', date: '2016', ...candidate });
+
+check(isConfidentCandidate(same({}), album), 'the exact release is accepted');
+check(!isConfidentCandidate(same({ artist: 'Some Unrelated Band' }), album), 'same title and album by a different artist is rejected');
+check(!isConfidentCandidate(same({ album: 'Totally Different Album' }), album), 'the right song on a different album is rejected');
+check(!isConfidentCandidate(same({ title: 'Different Song', album: 'Demo Album' }), album), 'a different song on the right album is rejected');
+check(isConfidentCandidate(same({ album: 'Demo Album (Deluxe Edition)' }), album), 'a deluxe edition of the same album is accepted');
+check(isConfidentCandidate(same({ title: 'Sunset Drive (Remastered)' }), album), 'a remastered version of the same track is accepted');
+
+// One-word searches: "Greatest Hits" and "The" must not attract covers.
+check(!isConfidentCandidate(same({ artist: 'Other Act', album: 'Greatest Hits', title: 'Love' }), { title: 'Love' }), 'a generic word never matches on its own');
+check(similarity('The', 'The Dark Side of the Moon') === 0, 'a short word does not match inside a long title');
+check(closeness('Demo Album', 'Totally Different Album') < 0.5, 'a shared word alone is not a match');
+check(closeness('Demo Album', 'Demo Album Live') > 0.9, 'release qualifiers do not break a match');
+
+// Album-only lookups still work: the artist matches exactly but no track is known.
+check(isConfidentCandidate({ artist: 'Obscure Act', album: 'Midnight City', title: '' }, { artist: 'Obscure Act', title: 'Neon Lights' }),
+  'an album lookup with an exact artist is accepted');
+check(!isConfidentCandidate({ artist: 'Anyone', album: 'Midnight City', title: '' }, { artist: 'Obscure Act', title: 'Neon Lights' }),
+  'an album lookup with a different artist is rejected');
+
+// --- what is worth searching for --------------------------------------------
+check(!isSearchable('2024 05 01'), 'a date is not searchable');
+check(!isSearchable('03'), 'a bare number is not searchable');
+check(!isSearchable('x'), 'a single character is not searchable');
+check(isSearchable('Sunset Drive'), 'a real title is searchable');
+check(isSearchable('AC/DC'), 'short band names with letters are searchable');
+check(guessFromFileName('audio_2024_05_01.mp3').title === '', 'a camera-style filename invents no title');
 
 if (failures.length) {
   console.error('\n' + failures.length + ' artwork unit check(s) failed:\n- ' + failures.join('\n- '));
