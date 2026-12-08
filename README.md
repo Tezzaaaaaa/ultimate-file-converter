@@ -19,7 +19,43 @@ Convert batches of media, images, documents, spreadsheets and presentations dire
 - Spreadsheet conversion for XLSX, XLS, CSV and ODS, including basic text-based PDF export
 - Basic presentation text extraction/rebuilding for PPTX and ODP inputs
 - ZIP packaging, progress reporting, and individual or batch downloads
+- Album artwork finder: reads an audio file's tags, looks up the matching release cover, and
+  embeds it with the metadata intact
 - Responsive shadcn/ui-inspired interface with Lucide-style icons and reduced-motion support
+
+## Album artwork tool
+
+The artwork section finds the right cover for an audio file and writes it into the file, ready to
+download.
+
+1. Drop in an audio file. Its tags are read locally; the file itself never leaves the device.
+2. The tags (or, for an untagged file, the filename) are used to search MusicBrainz and the Cover Art
+   Archive, iTunes, Deezer and Wikipedia. Candidates are scored against the file's title, artist and
+   album, and the best match is preselected.
+3. Pick a cover, or paste any image URL, and press **Embed artwork**. The image is centre-cropped to a
+   square, resized to 1000 px and re-encoded, so oversized or oddly shaped covers are handled.
+
+The audio is never re-encoded when the container has a native writer, and existing tags are kept:
+only the artwork frame is replaced, plus any title/artist/album field that was missing and can be
+filled from the chosen release (this second option can be turned off).
+
+| Container | How the cover is written |
+| --- | --- |
+| MP3 | ID3v2.3 `APIC` frame, prepended |
+| FLAC | FLAC `PICTURE` block plus Vorbis comments |
+| M4A, MP4, MOV, ALAC | `covr` atom inside a rebuilt `moov`/`udta`/`meta`/`ilst` |
+| WAV | `id3 ` chunk (existing `LIST/INFO` tags migrate into the new ID3 tag) |
+| AIFF, DSF | `ID3 ` chunk / appended ID3 tag |
+| OGG, OPUS | `METADATA_BLOCK_PICTURE` comment on the audio stream, via the bundled FFmpeg |
+| WMA, raw AAC | re-containerised to M4A/MKA that can carry the art, via the bundled FFmpeg |
+
+The container is detected from the file's bytes, not its extension, so a FLAC file renamed to `.mp3`
+is still written as FLAC. Every download is read back inside the browser before it is offered, and
+the tool refuses to hand over a file whose artwork or tags did not survive.
+
+The artwork search is the only part that uses the network, and only the title/artist/album text is
+sent. If the connected services cannot be reached, or nothing matches, a pasted image URL works
+offline. The search is powered by public catalogues whose terms apply.
 
 ## Important format limitations
 
@@ -54,7 +90,8 @@ The project is a static HTML, CSS and JavaScript app suitable for GitHub Pages o
 ## Technology
 
 - HTML, CSS and JavaScript
-- [FFmpeg WebAssembly](https://github.com/ffmpegwasm/ffmpeg.wasm) for media conversion
+- [FFmpeg WebAssembly](https://github.com/ffmpegwasm/ffmpeg.wasm) for media conversion and the
+  artwork fallback for Ogg-family containers
 - [SheetJS](https://sheetjs.com/) for spreadsheet processing
 - [JSZip](https://stuk.github.io/jszip/) for Office-file reading and ZIP creation
 - [pdf-lib](https://pdf-lib.js.org/) for PDF creation

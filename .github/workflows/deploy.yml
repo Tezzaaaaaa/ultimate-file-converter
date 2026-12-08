@@ -42,6 +42,8 @@ jobs:
       # deployment itself is limited to main by environment protection rules.
       - name: Verify offline conversions
         run: npm run test:offline
+      - name: Verify album artwork embedding
+        run: npm run test:artwork
       - name: Verify conversions in iPhone WebKit
         run: PLAYWRIGHT_BROWSER=webkit npm run test:offline
       - name: Setup Pages

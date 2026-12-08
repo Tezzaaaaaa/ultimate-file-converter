@@ -18,7 +18,7 @@ await new Promise(ok=>server.listen(4173,'127.0.0.1',ok));
 await mkdir(downloads,{recursive:true});
 
 const engine=process.env.PLAYWRIGHT_BROWSER==='webkit'?webkit:chromium;
-const browser=await engine.launch({headless:true,...(engine===chromium?{args:['--no-sandbox']}:{})});
+const browser=await engine.launch({headless:true,...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),...(engine===chromium?{args:['--no-sandbox']}:{})});
 let failures=[];
 try{
   const device=process.env.PLAYWRIGHT_BROWSER==='webkit'?devices['iPhone 13']:{};

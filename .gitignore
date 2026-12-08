@@ -22,6 +22,7 @@ dist/
 node_modules/
 tests/fixtures/
 tests/downloads/
+tests/downloads-artwork/
 tests/offline-output.mp4
 tests/downloads-matrix/
 tests/matrix/
