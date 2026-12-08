@@ -6,7 +6,8 @@
     "build": "node build.mjs",
     "test:offline": "node tests/offline-conversion.mjs",
     "test:artwork": "node tests/artwork.mjs",
-    "fixtures": "node tests/make-fixtures.mjs"
+    "fixtures": "node tests/make-fixtures.mjs",
+    "test:artwork-units": "node tests/artwork-units.mjs"
   },
   "dependencies": {
     "@ffmpeg/core": "0.12.10",

@@ -29,17 +29,23 @@ regression suite is `tests/artwork.mjs`.
    - M4A/MP4/MOV: `ilst` atoms inside `moov/udta/meta`.
    - OGG/Opus: the comment header of the first logical stream.
    - WMA/ASF: Content Description and Extended Content Description objects.
-2. **Search.** Query MusicBrainz (recording or release), Cover Art Archive, iTunes, Deezer and
-   Wikipedia. Search text is title/artist/album from the tags, or `Artist - Title` from the
-   filename when the file is untagged.
+2. **Search.** Query Apple Music (songs, then albums, then artist), MusicBrainz (recording or
+   release), Cover Art Archive, Deezer and Wikipedia. Search text is title/artist/album from the
+   tags, or `Artist - Title` from the filename when the file is untagged. Apple store artwork is
+   requested at 3000 px rather than the 100 px thumbnail the API returns.
 3. **Rank.** Score candidates with weighted string similarity: album 3, artist 2, title 1.6,
    plus a small year bonus. Reject candidates with no artwork. Only preselect a candidate whose
    score is high enough to be unambiguous; otherwise show the grid and let the user choose.
-4. **Prepare the image.** Download, decode, centre-crop to a square, resize to 1000 px and
+4. **Ask when it fails.** If nothing matches, or the file has no tags at all, show editable song
+   title / artist / album fields (pre-filled with what was read) and search again. Also accept an
+   Apple Music link — the same approach as bendodson.com's Apple Music Artwork Finder — and take the
+   artwork from that release, or a pasted image URL. Never dead-end on a file the catalogues do not
+   know.
+5. **Prepare the image.** Download, decode, centre-crop to a square, resize to 1000 px and
    re-encode (JPEG, falling back to PNG or WebP if the platform has no JPEG encoder).
-5. **Write.** Use a native writer where one exists (see the table); otherwise stream-copy through
+6. **Write.** Use a native writer where one exists (see the table); otherwise stream-copy through
    the bundled FFmpeg.
-6. **Verify.** Re-read the written bytes and confirm the artwork is present and the tags are
+7. **Verify.** Re-read the written bytes and confirm the artwork is present and the tags are
    intact before offering the download.
 
 ## Writers
@@ -63,7 +69,9 @@ regression suite is `tests/artwork.mjs`.
   readers reject art.
 - Re-embedding replaces the artwork instead of stacking a second picture.
 - Verify the written file before download and refuse to serve a broken result.
-- If a service is unreachable, keep going with the others and still allow a pasted image URL.
+- If a service is unreachable, keep going with the others; if every service is down, say the
+  services were unreachable rather than "no cover found", and still allow a pasted URL or Apple link.
+- Always give the user a manual way out: editable search text, an Apple Music link, an image URL.
 - Never send the audio file anywhere; only title/artist/album text leaves the device.
 
 ## Files

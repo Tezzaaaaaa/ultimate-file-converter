@@ -92,14 +92,33 @@
     <div class="artwork-candidates" id="artCandidates" hidden>
       <div class="artwork-candidates-head">
         <span id="artCandidatesTitle">Suggested covers</span>
-        <span class="artwork-source-note">From MusicBrainz, iTunes, Deezer and Wikipedia</span>
+        <span class="artwork-source-note">From Apple Music, MusicBrainz, Deezer and Wikipedia</span>
       </div>
       <div class="artwork-grid" id="artGrid"></div>
-      <label class="artwork-url">
-        <span>Or paste an image URL</span>
-        <input id="artUrl" type="url" inputmode="url" placeholder="https://example.com/cover.jpg" autocomplete="off">
-        <button class="button button-outline" id="artUrlUse" type="button">Use image</button>
-      </label>
+
+      <form class="artwork-search" id="artSearch" hidden>
+        <p class="artwork-search-hint" id="artSearchHint">Type a song title and artist (or an album) and search again.</p>
+        <div class="artwork-search-fields">
+          <label><span>Song title</span><input id="artSearchTitle" type="text" autocomplete="off" placeholder="Sunset Drive"></label>
+          <label><span>Artist</span><input id="artSearchArtist" type="text" autocomplete="off" placeholder="The Testers"></label>
+          <label><span>Album</span><input id="artSearchAlbum" type="text" autocomplete="off" placeholder="Demo Album"></label>
+          <button class="button button-primary" id="artSearchGo" type="submit"><span>Search again</span></button>
+        </div>
+      </form>
+
+      <div class="artwork-manual">
+        <label class="artwork-url">
+          <span>Or paste an image URL</span>
+          <input id="artUrl" type="url" inputmode="url" placeholder="https://example.com/cover.jpg" autocomplete="off">
+          <button class="button button-outline" id="artUrlUse" type="button">Use image</button>
+        </label>
+        <label class="artwork-url">
+          <span>Apple Music link</span>
+          <input id="artAppleUrl" type="url" inputmode="url" placeholder="https://music.apple.com/album/…" autocomplete="off">
+          <button class="button button-outline" id="artAppleUse" type="button">Fetch artwork</button>
+        </label>
+        <p class="artwork-source-note">Apple Music links work for albums, songs and artists. Use the <a href="https://bendodson.com/projects/apple-music-artwork-finder/" target="_blank" rel="noopener noreferrer">Apple Music Artwork Finder</a> to find one.</p>
+      </div>
     </div>
 
     <div class="artwork-actions" id="artActions" hidden>

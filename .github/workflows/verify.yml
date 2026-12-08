@@ -33,6 +33,8 @@ jobs:
         run: npm run fixtures
       - name: Verify offline conversions
         run: npm run test:offline
+      - name: Verify album artwork lookups
+        run: npm run test:artwork-units
       - name: Verify album artwork embedding
         run: npm run test:artwork
       - name: Verify WebM conversions in iPhone WebKit
