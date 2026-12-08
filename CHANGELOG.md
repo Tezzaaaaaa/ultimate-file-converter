@@ -6,6 +6,16 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- Album artwork searches Apple Music first, then MusicBrainz, Deezer and Wikipedia. Apple's 100 px
+  thumbnail is upgraded to the 3000 px store artwork, and the search retries across storefronts.
+- When no cover matches, the artwork tool now shows editable **song title, artist and album** fields
+  (pre-filled with whatever it read) and searches again, so untagged or oddly tagged files can still
+  be matched.
+- An **Apple Music link** box fetches artwork straight from a release, track or artist — the same
+  approach as the Apple Music Artwork Finder. Album, song and artist links are read.
+- A lookup that fails because the services are unreachable is now reported as exactly that, with a
+  suggestion, instead of "no cover found".
+
 - Album artwork tool. Drop in an audio file and it reads the file's tags in the browser, searches
   MusicBrainz/Cover Art Archive, iTunes, Deezer and Wikipedia for the matching release cover, scores
   the candidates against the file's title, artist and album, and embeds the chosen image before

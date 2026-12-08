@@ -29,11 +29,23 @@ The artwork section finds the right cover for an audio file and writes it into t
 download.
 
 1. Drop in an audio file. Its tags are read locally; the file itself never leaves the device.
-2. The tags (or, for an untagged file, the filename) are used to search MusicBrainz and the Cover Art
-   Archive, iTunes, Deezer and Wikipedia. Candidates are scored against the file's title, artist and
-   album, and the best match is preselected.
-3. Pick a cover, or paste any image URL, and press **Embed artwork**. The image is centre-cropped to a
-   square, resized to 1000 px and re-encoded, so oversized or oddly shaped covers are handled.
+2. The tags (or, for an untagged file, the filename) are used to search Apple Music, MusicBrainz and
+   the Cover Art Archive, Deezer and Wikipedia. Candidates are scored against the file's title,
+   artist and album, and the best match is preselected.
+3. If nothing matches, the tool shows the **song title, artist and album** it searched for and lets
+   you correct them and search again — so a file with no tags, a typo or an awkward title can still
+   be matched by typing what the track actually is.
+4. Still nothing? Paste an **Apple Music link** (the same idea as the
+   [Apple Music Artwork Finder](https://bendodson.com/projects/apple-music-artwork-finder/)) and the
+   artwork is taken straight from that release, or paste any image URL.
+5. Pick a cover and press **Embed artwork**. The image is centre-cropped to a square, resized to
+   1000 px and re-encoded, so oversized or oddly shaped covers are handled.
+
+Apple Music is the first service searched because its catalogue is the largest of the free ones. Its
+store API is keyless, and the 100 px thumbnail it returns is rewritten to the 3000 px
+`…/3000x3000bb.jpg` file before download. If a storefront does not list a release, the search retries
+across several regions; the same link reading powers the Apple Music link box, which accepts album,
+song, artist, music-video, playlist and curator URLs.
 
 The audio is never re-encoded when the container has a native writer, and existing tags are kept:
 only the artwork frame is replaced, plus any title/artist/album field that was missing and can be
@@ -53,9 +65,10 @@ The container is detected from the file's bytes, not its extension, so a FLAC fi
 is still written as FLAC. Every download is read back inside the browser before it is offered, and
 the tool refuses to hand over a file whose artwork or tags did not survive.
 
-The artwork search is the only part that uses the network, and only the title/artist/album text is
-sent. If the connected services cannot be reached, or nothing matches, a pasted image URL works
-offline. The search is powered by public catalogues whose terms apply.
+The artwork search is the only part that uses the network, and only the title/artist/album text (or
+an Apple Music link you paste) is sent. If the services cannot be reached the tool says so instead of
+claiming nothing was found, and a pasted image URL still works offline. The search is powered by
+public catalogues whose terms apply.
 
 ## Important format limitations
 

@@ -627,6 +627,88 @@ export function writeMp4(data, { tags = {}, artwork = null }) {
   return concatBytes([data.subarray(0, moov.start), header, body, data.subarray(moov.end)]);
 }
 
+/* ------------------------------------------------------- apple music store */
+
+// The Apple Music Artwork Finder (bendodson.com) browses Apple's store catalogue
+// for artwork. The same catalogue answers here through Apple's keyless store
+// API, so no token is needed: search or look up an ID, then request the store
+// image at its largest size instead of the 100 px thumbnail the API returns.
+const APPLE_STORE = 'https://itunes.apple.com/';
+const APPLE_COUNTRIES = ['', 'au', 'gb', 'ca', 'nz', 'de', 'fr', 'jp', 'br'];
+// 3000 px is the biggest size the store image service reliably serves.
+const APPLE_ART_SIZE = '3000x3000bb';
+const APPLE_ART_PATTERN = /\/\d+x\d+(bb|cc|sc|sr|dw)?\.(jpg|jpeg|png|webp)$/i;
+
+// Turns a 100 px thumbnail into the full-size store artwork. Anything that is
+// not a store image URL is left alone.
+export function appleArtworkUrl(template) {
+  const url = clean(template);
+  if (!url) return '';
+  if (!APPLE_ART_PATTERN.test(url)) return url;
+  const extension = /\.(png|webp)$/i.exec(url)?.[1]?.toLowerCase() || 'jpg';
+  return url.replace(APPLE_ART_PATTERN, '/' + APPLE_ART_SIZE + '.' + extension);
+}
+
+function appleCandidate(row, entity) {
+  const album = clean(row.collectionName);
+  return {
+    source: 'Apple Music',
+    provider: 'apple',
+    title: entity === 'song' ? clean(row.trackName) : '',
+    artist: clean(row.artistName),
+    album: album || clean(row.trackName),
+    date: String(row.releaseDate || '').slice(0, 4),
+    artworkUrl: appleArtworkUrl(row.artworkUrl100 || row.artworkUrl60 || row.artworkUrl30)
+  };
+}
+
+// A storefront can list a release another one does not carry, so the searches
+// try the default store first and then a few English-language ones.
+async function appleStore(path, params) {
+  for (const country of ['', 'au', 'gb', 'us']) {
+    const base = country ? 'https://' + country + '.itunes.apple.com/' : APPLE_STORE;
+    const query = new URLSearchParams(params);
+    const json = await fetchJsonEither(base + path + '?' + query.toString()).catch(() => null);
+    const results = json?.results;
+    if (Array.isArray(results) && results.length) return results;
+  }
+  return [];
+}
+
+// Reads the ID and media type out of an Apple Music share link, the way the
+// Artwork Finder accepts a URL. Returns null when the link is not one.
+export function parseAppleMusicUrl(value) {
+  let url;
+  try { url = new URL(clean(value)); } catch { return null; }
+  const host = url.hostname.toLowerCase();
+  if (!/(^|\.)(music|itunes)\.apple\.com$/.test(host)) return null;
+  const kind = url.pathname.match(/\/(album|song|artist|music-video|playlist|station|curator)\//)?.[1];
+  if (!kind) return null;
+  // A track inside an album link is selected with ?i=NNN; that track is the more
+  // precise search, so it wins over the album ID.
+  const trackId = url.searchParams.get('i');
+  const pathId = url.pathname.match(/\/(?:id)?(\d{6,})$/)?.[1] || url.pathname.match(/\/(\d{6,})(?:\/|$)/)?.[1];
+  const id = trackId || pathId;
+  if (!id) return null;
+  return { kind, id, country: url.pathname.split('/')[1] || '' };
+}
+
+export async function appleMusicFromUrl(value) {
+  const link = parseAppleMusicUrl(value);
+  if (!link) return { link: null, candidates: [] };
+  const candidates = await appleFromUrl(link).catch(() => []);
+  return { link, candidates: candidates.filter(candidate => candidate.artworkUrl) };
+}
+
+async function appleFromUrl(link) {
+  const lookup = async (id, entity) => appleStore('lookup', { id, entity, limit: '12' });
+  const rows = await lookup(link.id, link.kind === 'artist' ? 'album' : link.kind === 'album' || link.kind === 'song' ? 'song' : 'song');
+  const entity = rows.some(row => row.collectionName) ? 'song' : 'album';
+  const out = rows.map(row => appleCandidate(row, entity));
+  if (!out.length && link.kind !== 'album') out.push(...(await lookup(link.id, 'album')).map(row => appleCandidate(row, 'album')));
+  return out.filter(candidate => candidate.artworkUrl);
+}
+
 /* -------------------------------------------------------------- searching */
 
 const clean = value => String(value ?? '').replace(/\s+/g, ' ').trim();
@@ -640,11 +722,14 @@ export function guessFromFileName(name) {
     .replace(/\b(official|lyrics?|audio|video|visualiser|visualizer|hd|hq|remaster|remastered|clip|music video)\b/gi, ' ')
     .replace(/\b\d{3,4}p\b/gi, ' ')
     .replace(/\b(free )?download\b/gi, ' '));
-  const parts = withoutNoise.split(/\s+[-–—]\s+|\s+-\s+/).map(clean).filter(Boolean);
+  // "01. Artist - Title", "01 - Artist - Title" and "Artist - Title" all have to
+  // split the same way, so a leading track number is dropped before splitting.
+  const withoutTrackNumber = clean(withoutNoise.replace(/^(?:\d{1,3}|[A-Za-z]\d)[\s._)\]]*[-.)]?\s+(?=\S)/, ''));
+  const parts = (withoutTrackNumber || withoutNoise).split(/\s+[-–—]\s+|\s+-\s+/).map(clean).filter(Boolean);
   if (parts.length >= 2) {
     return { artist: clean(parts[0].replace(/^\[?\d+[\])]?[\s._-]*/, '')), title: parts.slice(1).join(' - ') };
   }
-  return { artist: '', title: withoutNoise || base };
+  return { artist: '', title: withoutTrackNumber || withoutNoise || base };
 }
 
 async function fetchWithTimeout(url, options = {}) {
@@ -667,6 +752,42 @@ async function fetchJson(url, options) {
   const response = await fetchWithTimeout(url, options);
   if (!response.ok) throw new Error('service responded ' + response.status);
   return await response.json();
+}
+
+// Apple's store API is JSONP-first and does not always allow cross-origin reads,
+// so a blocked fetch falls back to loading it as a script with a callback. This
+// is the transport the Apple Music Artwork Finder itself relies on.
+let jsonpCounter = 0;
+export function fetchJsonp(url, { timeout = LOOKUP_TIMEOUT, param = 'callback' } = {}) {
+  return new Promise((resolve, reject) => {
+    if (typeof document === 'undefined') { reject(new Error('JSONP needs a browser')); return; }
+    const name = '__artworkLookup' + (++jsonpCounter) + '_' + Date.now();
+    const script = document.createElement('script');
+    const timer = setTimeout(() => { finish(); reject(new Error('the lookup timed out')); }, timeout);
+    function finish() {
+      clearTimeout(timer);
+      delete window[name];
+      script.remove();
+    }
+    window[name] = data => { finish(); resolve(data); };
+    script.onerror = () => { finish(); reject(new Error('the lookup could not be loaded')); };
+    script.src = url + (url.includes('?') ? '&' : '?') + param + '=' + name;
+    script.async = true;
+    document.head.append(script);
+  });
+}
+
+// Tries a cross-origin read, then retries the same URL as JSONP. Apple's store
+// answers both; the other services are plain CORS. The callback parameter is
+// stripped from the JSONP attempt so the request is never wrapped twice.
+async function fetchJsonEither(url, options) {
+  try {
+    return await fetchJson(url, options);
+  } catch (error) {
+    if (typeof document === 'undefined') throw error;
+    const bare = url.replace(/([?&])callback=[^&]*/g, '$1').replace(/[?&]$/, '').replace('?&', '?');
+    return await fetchJsonp(bare);
+  }
 }
 
 export function normalise(value) {
@@ -739,19 +860,20 @@ const searches = {
     return out;
   },
 
-  async itunes(tags) {
-    const term = clean([tags.artist, tags.album || tags.title].filter(Boolean).join(' '));
-    if (!term) return [];
-    const json = await fetchJson('https://itunes.apple.com/search?media=music&entity=album&limit=10&term=' + encodeURIComponent(term));
-    return (json.results || []).map(item => ({
-      source: 'iTunes',
-      provider: 'itunes',
-      title: item.trackName || '',
-      artist: item.artistName || '',
-      album: item.collectionName || '',
-      date: (item.releaseDate || '').slice(0, 4),
-      artworkUrl: String(item.artworkUrl100 || item.artworkUrl60 || '').replace(/\/\d+x\d+(bb)?\.(jpg|png|webp)$/i, '/1000x1000bb.' + (/\.png$/i.test(item.artworkUrl100 || '') ? 'png' : 'jpg'))
-    }));
+  // Apple Music's store catalogue, as browsed by the Apple Music Artwork Finder.
+  // Songs are searched first because a track pins down the exact release it came
+  // from, then albums, then the artist alone for a file with only a name.
+  async apple(tags) {
+    const artist = clean(tags.artist);
+    const album = clean(tags.album);
+    const title = clean(tags.title);
+    if (!artist && !album && !title) return [];
+    const out = [];
+    if (title) out.push(...(await appleStore('search', { term: [artist, title].filter(Boolean).join(' '), media: 'music', entity: 'song', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'song')));
+    if (album) out.push(...(await appleStore('search', { term: [artist, album].filter(Boolean).join(' '), media: 'music', entity: 'album', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'album')));
+    if (title && !album) out.push(...(await appleStore('search', { term: [artist, title].filter(Boolean).join(' '), media: 'music', entity: 'album', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'album')));
+    if (!out.length && artist) out.push(...(await appleStore('search', { term: artist, media: 'music', entity: 'album', limit: '10' }).catch(() => [])).map(row => appleCandidate(row, 'album')));
+    return out.filter(candidate => candidate.artworkUrl);
   },
 
   async deezer(tags) {
@@ -782,10 +904,31 @@ const searches = {
       album: page.title || '',
       artworkUrl: page.thumbnail?.source || ''
     })).filter(candidate => candidate.artworkUrl);
-  }
+  },
+
 };
 
-export const artworkProviders = ['musicbrainz', 'itunes', 'deezer', 'fanart'];
+// Apple is searched first: its catalogue is the largest of the free ones and its
+// artwork is already store-resolution, so a hit there rarely needs the others.
+export const artworkProviders = ['apple', 'musicbrainz', 'deezer', 'fanart'];
+
+// Which services answered at all. A completely silent result set (every request
+// blocked or offline) is a different situation from "the catalogues do not know
+// this release", and the interface says so.
+export async function artworkProvidersStatus() {
+  const out = {};
+  const probes = {
+    apple: 'https://itunes.apple.com/search?term=test&media=music&limit=1',
+    deezer: 'https://api.deezer.com/search/album?limit=1&q=test',
+    musicbrainz: 'https://musicbrainz.org/ws/2/recording/?fmt=json&limit=1&query=recording:test',
+    fanart: 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&meta=siteinfo'
+  };
+  await Promise.all(Object.entries(probes).map(async ([name, url]) => {
+    const load = name === 'apple' ? fetchJsonEither : fetchJson;
+    out[name] = await load(url, { headers: { Accept: 'application/json' } }).then(() => true).catch(() => false);
+  }));
+  return out;
+}
 
 // Finds cover candidates for the tags read from a file. Tagged metadata is
 // preferred and the filename is only a fallback, so a badly tagged file still

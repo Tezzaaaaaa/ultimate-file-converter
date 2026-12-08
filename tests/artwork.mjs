@@ -34,10 +34,55 @@ try{
 
   const cover=await readFile(resolve(fixtures,'fixture-cover.jpg'));
   // Every external request is answered locally so the suite is deterministic.
-  await context.route('https://itunes.apple.com/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results:[
-    {collectionName:'Demo Album',artistName:'The Testers',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/itunes/100x100bb.jpg'},
-    {collectionName:'Some Other Record',artistName:'Different Artist',releaseDate:'2001-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/wrong/100x100bb.jpg'}
-  ]})}));
+  // Apple Music's store catalogue, as browsed by the Apple Music Artwork Finder.
+  // The response is served at 100 px the way Apple returns it; the app has to ask
+  // for the 3000 px file itself.
+  const appleSearches=[];
+  const jsonpLoads=[];
+  // Apple's store API does not always allow a cross-origin fetch. Those requests
+  // are aborted here so the JSONP fallback is the only way through, exactly as in
+  // a browser that is blocked.
+  let blockFetch=true;
+  await context.route('https://itunes.apple.com/**',async route=>{
+    if(blockFetch && route.request().resourceType()==='fetch'){return route.abort();}
+    if(route.request().resourceType()!=='fetch')jsonpLoads.push(route.request().url());
+    const url=new URL(route.request().url());
+    appleSearches.push(url);
+    // JSONP and plain responses have to match: a script load with a raw JSON body
+    // is a syntax error, so the callback branch below answers both.
+    if(url.searchParams.get('callback')){
+      const entity=url.searchParams.get('entity');
+      const term=(url.searchParams.get('term')||'').toLowerCase();
+      const callback=url.searchParams.get('callback');
+      const wrap=results=>route.fulfill({status:200,contentType:'text/javascript',body:callback+'('+JSON.stringify({resultCount:results.length,results})+');'});
+      if(url.pathname.endsWith('/lookup'))return wrap([{trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]);
+      if(entity==='song'){
+        return wrap(term.includes('sunset drive')?[{trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]:[]);
+      }
+      if(entity==='album'&&term.includes('no such record'))return wrap([{collectionName:'Hidden Gem',artistName:'Obscure Act',releaseDate:'1999-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}]);
+      return wrap([]);
+    }
+    const entity=url.searchParams.get('entity');
+    const term=(url.searchParams.get('term')||'').toLowerCase();
+    if(entity==='song'){
+      if(!term.includes('sunset drive'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:0,results:[]})});
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:1,results:[
+        {trackName:'Sunset Drive',artistName:'The Testers',collectionName:'Demo Album',releaseDate:'2016-05-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}
+      ]})});
+    }
+    if(entity==='album'){
+      // Only the album search knows "Some Other Record"; the song search does not,
+      // so the album and artist fallbacks still get exercised.
+      if(term.includes('other'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:0,results:[]})});
+      if(term.includes('no such record')){
+        return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:1,results:[
+          {collectionName:'Hidden Gem',artistName:'Obscure Act',releaseDate:'1999-01-01T07:00:00Z',artworkUrl100:'https://artwork.test/apple/100x100bb.jpg'}
+        ]})});
+      }
+      return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:0,results:[]})});
+    }
+    return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({resultCount:0,results:[]})});
+  });
   await context.route('https://musicbrainz.org/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({recordings:[
     {title:'Sunset Drive',artistCredit:[{name:'The Testers'}],releases:[{id:'11111111-2222-3333-4444-555555555555',title:'Demo Album',date:'2016'}]}
   ]})}));
@@ -92,6 +137,21 @@ try{
 
   // The tag reader must see the metadata before anything is written.
   await attach('fixture-tagged.mp3');
+  note(appleSearches.length>0,'Apple Music is searched for the file\'s tags');
+  note(appleSearches.every(url=>!url.hostname.includes('api.music.apple.com')),'Apple searches use the keyless store catalogue (no token)');
+  note(jsonpLoads.length>0,'a blocked Apple fetch falls back to a JSONP script load');
+  note(jsonpLoads.every(url=>url.includes('callback=')),'the JSONP fallback asks for a callback');
+  note(jsonpLoads.every(url=>(url.match(/callback=/g)||[]).length===1),'the JSONP fallback never wraps a callback twice');
+  const appleCards=await page.locator('.artwork-card img').evaluateAll(images=>images.map(image=>image.getAttribute('src')));
+  note(appleCards.every(src=>/3000x3000bb\.jpg$/.test(src)||!src.includes('artwork.test/apple')),
+    'Apple artwork is requested at 3000 px instead of the 100 px thumbnail');
+  const searchPrefill=await page.evaluate(()=>[
+    document.querySelector('#artSearchTitle').value,
+    document.querySelector('#artSearchArtist').value,
+    document.querySelector('#artSearchAlbum').value
+  ]);
+  note(searchPrefill[0]==='Sunset Drive'&&searchPrefill[1]==='The Testers'&&searchPrefill[2]==='Demo Album',
+    'the search fields are pre-filled with the song title, artist and album');
   const listed=await page.locator('.artwork-taglist').textContent();
   note(/Sunset Drive/.test(listed)&&/The Testers/.test(listed)&&/Demo Album/.test(listed),'tagged MP3 tags are read and shown');
   note(await page.locator('.artwork-card[aria-pressed="true"]').count()===1,'the matching release is preselected');
@@ -156,9 +216,35 @@ try{
   note(magic==='fLaC','a FLAC file named .mp3 keeps its FLAC container');
   assertTagsAndArtwork(mislabelled,tagged);
 
-  // An untagged file falls back to its filename and a custom image URL.
+  // Nothing matches: the tool has to ask for the text and then find the cover
+  // once it is typed in. This is the case the Apple Music Artwork Finder exists
+  // for, so it is the one that must never dead-end.
   const cards=await attach('fixture-untagged.mp3');
-  note(cards===0,'an untagged file with no match offers a manual image instead');
+  note(cards===0,'an untagged file with no match asks for the song details');
+  const searchVisible=await page.locator('#artSearch').isVisible();
+  note(searchVisible,'the song title, artist and album fields are offered when the lookup fails');
+  note(/Type a song title and artist|Add a song title/.test(await page.locator('#artStatus').textContent()+await page.locator('#artSearchHint').textContent()),
+    'the failure message says what to type');
+  await page.locator('#artSearchTitle').fill('Hidden Gem');
+  await page.locator('#artSearchArtist').fill('Obscure Act');
+  await page.locator('#artSearchGo').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.artwork-card').length>0,null,{timeout:60000});
+  note(await page.locator('.artwork-card').count()>0,'correcting the text finds the cover');
+  await page.locator('.artwork-card').first().click();
+  await page.locator('#artApply').click();
+  await page.waitForFunction(()=>!document.querySelector('#artResult').hidden||document.querySelector('#artStatus').dataset.tone==='error',null,{timeout:120000});
+  note(!(await page.locator('#artResult').evaluate(element=>element.hidden)),'the cover found from typed details can be embedded');
+
+  // A pasted Apple Music link takes its artwork straight from that release.
+  await attach('fixture-untagged.mp3');
+  await page.locator('#artAppleUrl').fill('https://music.apple.com/gb/album/demo-album/1361152002?i=1361152127');
+  await page.locator('#artAppleUse').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.artwork-card').length>0||document.querySelector('#artStatus').dataset.tone==='error',null,{timeout:60000});
+  note(await page.locator('.artwork-card').count()>0,'an Apple Music link fetches its artwork');
+  note([...appleSearches.map(url=>url.toString()),...jsonpLoads].some(url=>/lookup\?id=1361152127/.test(url)),
+    'the track ID from the Apple Music link is looked up');
+
+  // A custom image URL is still the last resort.
   await page.locator('#artUrl').fill('data:image/jpeg;base64,'+cover.toString('base64'));
   await page.locator('#artUrlUse').click();
   await page.locator('#artApply').click();
