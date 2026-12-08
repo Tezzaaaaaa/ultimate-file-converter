@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Album artwork tool. Drop in an audio file and it reads the file's tags in the browser, searches
+  MusicBrainz/Cover Art Archive, iTunes, Deezer and Wikipedia for the matching release cover, scores
+  the candidates against the file's title, artist and album, and embeds the chosen image before
+  download. MP3, FLAC, M4A/MP4, WAV, AIFF and DSF are written natively (no re-encode, tags kept);
+  OGG/Opus use a `METADATA_BLOCK_PICTURE` comment; WMA and raw AAC are re-containerised so the art
+  can be carried. Containers are detected from the file bytes, so renamed files still embed
+  correctly, and every download is verified before it is offered.
+- `npm run test:artwork` exercises the whole flow with the search services mocked and checks each
+  output with `ffprobe`, covering artwork presence and tag retention.
+
 ### Fixed
 
 - Large videos (over 100 MB) convert to MP4 about twice as fast (ultrafast preset, capped at 720p) and

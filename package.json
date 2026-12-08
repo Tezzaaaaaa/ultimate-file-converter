@@ -5,6 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test:offline": "node tests/offline-conversion.mjs",
+    "test:artwork": "node tests/artwork.mjs",
     "fixtures": "node tests/make-fixtures.mjs"
   },
   "dependencies": {
