@@ -59,13 +59,22 @@ await writeFile(resolve(fixtures,'data.json'),JSON.stringify({rows:Array.from({l
 const engine=process.env.PLAYWRIGHT_BROWSER==='webkit'?webkit:chromium;
 const browser=await engine.launch({headless:true,...(process.env.CHROME?{executablePath:process.env.CHROME}:{}),...(engine===chromium?{args:['--no-sandbox']}:{})});
 const failures=[];
-const note=(ok,message)=>{if(!ok)failures.push(message);console.log((ok?'PASS: ':'FAIL: ')+message);};
+const started=Date.now();
+const transcript=[];
+const log=line=>{console.log(line);transcript.push(line);};
+const note=(ok,message)=>{if(!ok)failures.push(message);log((ok?'PASS: ':'FAIL: ')+message+'  ['+((Date.now()-started)/1000).toFixed(1)+'s]');};
+// Each phase announces itself. Without this a stall and a hard failure look the
+// same in CI, where the only evidence is the console.
+const step=name=>log('\n--- '+name+' ---');
 
+let page,context,errors=[];
 try{
-  const context=await browser.newContext({...(process.env.PLAYWRIGHT_BROWSER==='webkit'?devices['iPhone 13']:{}),acceptDownloads:true});
-  const page=await context.newPage();
-  const errors=[];
-  page.on('pageerror',error=>errors.push(error.message));
+  step('open the page');
+  context=await browser.newContext({...(process.env.PLAYWRIGHT_BROWSER==='webkit'?devices['iPhone 13']:{}),acceptDownloads:true});
+  page=await context.newPage();
+  page.on('pageerror',error=>{errors.push(error.message);log('PAGE ERROR: '+error.message);});
+  page.on('console',message=>{if(message.type()==='error')log('CONSOLE ERROR: '+message.text());});
+  page.on('requestfailed',request=>log('REQUEST FAILED: '+request.url()+' '+(request.failure()?.errorText||'')));
 
   // Each case: select a file, optionally set a preset or target, shrink, and
   // wait for the row to report a finished (or refused) state.
@@ -173,7 +182,32 @@ try{
   note(await page.locator('#shrinkList .shrink-download').count()===0,'nothing is offered for a file that did not shrink');
 
   note(errors.length===0,'no page errors'+(errors.length?': '+errors.join('; '):''));
-}finally{await browser.close();server.close();}
+}catch(error){
+  failures.push('the run stopped early: '+(error?.message||error));
+  console.error('\nSTOPPED: '+(error?.stack||error));
+  // The page state at the moment of failure, which is all a CI log can carry.
+  try{
+    if(page){
+      await page.screenshot({path:resolve(downloads,'failure.png'),fullPage:true});
+      await writeFile(resolve(downloads,'failure.html'),await page.content());
+      const rows=await page.locator('#shrinkList .shrink-item').allInnerTexts().catch(()=>[]);
+      await writeFile(resolve(downloads,'failure.txt'),'rows:\n'+rows.join('\n---\n')+'\nerrors:\n'+errors.join('\n'));
+      console.error('page state saved to tests/downloads-shrink/failure.*');
+      console.error('rows at failure:\n'+rows.join('\n---\n'));
+    }
+  }catch(dumpError){console.error('could not capture page state: '+dumpError.message);}
+}finally{
+  await browser.close();server.close();
+  // An artifact CI can keep, because a failing browser test often explains
+  // itself only in the sequence of steps that led to it.
+  await writeFile(resolve(downloads,'run.log'),transcript.join('\n')+'\n').catch(()=>{});
+}
 
-if(failures.length){console.error('\n'+failures.length+' shrink regression(s) failed:\n- '+failures.join('\n- '));process.exit(1);}
-console.log('\nPASS: all shrink checks succeeded.');
+if(failures.length){
+  const report='\n'+failures.length+' shrink regression(s) failed:\n- '+failures.join('\n- ');
+  console.error(report);transcript.push(report);
+  await writeFile(resolve(downloads,'run.log'),transcript.join('\n')+'\n').catch(()=>{});
+  process.exit(1);
+}
+log('\nPASS: all shrink checks succeeded.');
+await writeFile(resolve(downloads,'run.log'),transcript.join('\n')+'\n').catch(()=>{});
