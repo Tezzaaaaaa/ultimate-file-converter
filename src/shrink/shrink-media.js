@@ -5,82 +5,20 @@
 // loads the engine lazily so image, PDF, Office, archive and text shrinking work
 // without ever downloading the 30 MB WebAssembly build.
 
-import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { fetchFile } from '@ffmpeg/util';
+import {
+  logTail, clearLog, withTimeout, loadEngine, useEngine, resetEngine,
+  fileSystemName as engineFileName, writeBytes, readBytes, removeFiles
+} from '../shared/engine.js';
 
-// The bundled engine assets live at the site root; this module is bundled into
-// chunks/, so the path is resolved from the document rather than from the
-// module. Resolving it lazily keeps the argument builders importable in Node,
-// where there is no document (that is how they are unit-tested).
-const siteRoot = () => new URL('./', globalThis.document?.baseURI || 'http://localhost/').href;
-
-const ENGINE_TIMEOUT = 180000;
 const JOB_TIMEOUT = 45 * 60 * 1000;
 
-let engine = null;
-let loading = null;
-let logTail = [];
+// The engine itself is shared with the other tools (src/shared/engine.js); these
+// are the names the shrink code and its tests have always used.
+export const loadShrinkEngine = loadEngine;
+export const useShrinkEngine = useEngine;
+export const fileSystemName = (name, prefix = 'shrink') => engineFileName(name, prefix);
+export { writeBytes, readBytes, removeFiles };
 
-function withTimeout(promise, ms, message) {
-  let timer;
-  return Promise.race([
-    promise,
-    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(message)), ms); })
-  ]).finally(() => clearTimeout(timer));
-}
-
-export async function loadShrinkEngine(onStatus = () => {}) {
-  if (engine) return engine;
-  if (loading) return loading;
-  loading = (async () => {
-    const site = siteRoot();
-    const coreBase = site + 'ffmpeg/core/';
-    const workerUrl = site + 'ffmpeg/lib/worker.js';
-    const ffmpeg = new FFmpeg();
-    logTail = [];
-    ffmpeg.on('log', ({ message }) => {
-      logTail.push(message);
-      if (logTail.length > 40) logTail.shift();
-    });
-    onStatus('Starting the local conversion engine…');
-    await withTimeout(
-      ffmpeg.load({ classWorkerURL: workerUrl, coreURL: coreBase + 'ffmpeg-core.js', wasmURL: coreBase + 'ffmpeg-core.wasm' }),
-      ENGINE_TIMEOUT,
-      'The local conversion engine could not start. Reload the page and try again.'
-    );
-    engine = ffmpeg;
-    return engine;
-  })();
-  try {
-    return await loading;
-  } catch (error) {
-    try { engine?.terminate(); } catch { /* already gone */ }
-    engine = null;
-    loading = null;
-    throw error;
-  }
-}
-
-// A supported way to hand the module an engine, used by the Node test harness
-// (tests/shrink-engine.mjs). Without it the media paths could only be exercised
-// through argument inspection, which is exactly how a path bug survived to a
-// release candidate once. It is unused in the browser.
-export function useShrinkEngine(candidate) {
-  engine = candidate;
-  loading = null;
-  logTail = [];
-}
-
-function resetShrinkEngine() {
-  try { engine?.terminate(); } catch { /* already gone */ }
-  engine = null;
-  loading = null;
-  logTail = [];
-}
-
-// Reads the stream information the target-size maths needs. FFmpeg prints its
-// stream table to the log and exits non-zero because there is no output file;
-// that is expected and ignored here.
 export function parseMediaInfo(lines) {
   // FFmpeg builds label streams differently ("Stream #0:0(und): Video: ...",
   // with or without a stream id), so anchors are kept loose.
@@ -134,7 +72,7 @@ export function parseMediaInfo(lines) {
 // `onProgress` receives a 0-1 fraction while the job runs. It is optional and
 // only used for the long media encodes; a failed call must never stop a job.
 async function exec(ffmpeg, args, timeout = JOB_TIMEOUT, onProgress = null) {
-  logTail = [];
+  clearLog();
   const listener = onProgress ? ({ message }) => {
     logTail.push(message);
     if (logTail.length > 40) logTail.shift();
@@ -148,7 +86,7 @@ async function exec(ffmpeg, args, timeout = JOB_TIMEOUT, onProgress = null) {
     await withTimeout(ffmpeg.exec(args), timeout, 'the conversion engine timed out');
   } catch (error) {
     // A crashed or timed-out worker cannot be reused.
-    resetShrinkEngine();
+    resetEngine();
     throw new Error((error?.message || 'the conversion engine stopped') + (logTail.length ? ' (' + logTail[logTail.length - 1] + ')' : ''));
   } finally {
     if (listener) ffmpeg.off?.('log', listener);
@@ -157,7 +95,7 @@ async function exec(ffmpeg, args, timeout = JOB_TIMEOUT, onProgress = null) {
 
 // Probes a file already written into the engine's file system.
 export async function probeMedia(ffmpeg, path) {
-  logTail = [];
+  clearLog();
   // The probe deliberately exits with an error (there is no output file), so
   // both outcomes are the same here: the log is what matters.
   const listener = ({ message }) => {
@@ -186,24 +124,6 @@ export function parseProgress(lines) {
   }
   if (!duration || !elapsed) return null;
   return Math.max(0, Math.min(1, elapsed / duration));
-}
-
-export function fileSystemName(name, prefix = 'shrink') {
-  const safe = String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_');
-  return prefix + '-' + Date.now() + '-' + safe;
-}
-
-export function writeBytes(ffmpeg, path, bytes) {
-  return ffmpeg.writeFile(path, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
-}
-
-export async function readBytes(ffmpeg, path) {
-  const data = await ffmpeg.readFile(path);
-  return data instanceof Uint8Array ? data : new Uint8Array(data);
-}
-
-export async function removeFiles(ffmpeg, paths) {
-  for (const path of paths) await ffmpeg.deleteFile(path).catch(() => {});
 }
 
 /* --------------------------------------------------------------- video */

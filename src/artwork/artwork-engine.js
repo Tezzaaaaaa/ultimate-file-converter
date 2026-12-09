@@ -1,53 +1,28 @@
-// Shared FFmpeg instance for the artwork tool.
-//
-// The converter in app.js owns its own engine; this module keeps a separate
-// small wrapper so the artwork section works before the user converts anything.
-// The core and worker are the same self-hosted files, so nothing extra is
-// downloaded and the offline cache still covers it.
+// Artwork's view of the shared FFmpeg engine (src/shared/engine.js), so the tool
+// works before anything else has been converted and never loads a second copy.
 
-import { FFmpeg } from '@ffmpeg/ffmpeg';
-
-// The engine assets live at the site root; this module is bundled into a
-// chunks/ directory, so the path is resolved from the document instead.
-const SITE_ROOT = new URL('./', document.baseURI).href;
-const CORE_BASE = SITE_ROOT + 'ffmpeg/core/';
-const WORKER_URL = SITE_ROOT + 'ffmpeg/lib/worker.js';
-
-let engine = null;
-let loading = null;
-let lastLog = '';
+import { loadEngine, resetEngine, lastLogLine, clearLog } from '../shared/engine.js';
 
 export async function loadEngineForArtwork() {
-  if (engine) return { ffmpeg: engine };
-  if (loading) return loading;
-  loading = (async () => {
-    const ffmpeg = new FFmpeg();
-    ffmpeg.on('log', ({ message }) => { lastLog = message; });
-    await ffmpeg.load({ classWorkerURL: WORKER_URL, coreURL: CORE_BASE + 'ffmpeg-core.js', wasmURL: CORE_BASE + 'ffmpeg-core.wasm' });
-    engine = ffmpeg;
-    return { ffmpeg };
-  })();
   try {
-    return await loading;
+    return { ffmpeg: await loadEngine() };
   } catch (error) {
-    loading = null;
     throw new Error('The local conversion engine could not start. ' + (error?.message || 'Reload the page and try again.'));
   }
 }
 
 export async function runForArtwork(args, name) {
   const { ffmpeg } = await loadEngineForArtwork();
-  lastLog = '';
+  clearLog();
   let code;
   try {
     code = await ffmpeg.exec(args);
   } catch (error) {
     // A crashed worker cannot be reused: drop it so the next attempt reloads.
-    try { ffmpeg.terminate(); } catch { /* already gone */ }
-    engine = null;
-    loading = null;
+    resetEngine();
     throw new Error(name + ': artwork could not be written (' + (error?.message || 'the engine stopped') + ').');
   }
+  const lastLog = lastLogLine();
   if (code !== 0) throw new Error(name + ': artwork could not be written' + (lastLog ? ' (' + lastLog + ')' : '') + '.');
   return code;
 }
