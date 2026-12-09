@@ -16,6 +16,12 @@ import {
 
 const MAX_BYTES = 4 * 1024 * 1024 * 1024;
 
+// Swaps a name's extension for the one the output actually uses.
+function replaceExtension(name, extension) {
+  if (!extension) return name;
+  return String(name).replace(/\.[^.]+$/, '') + '.' + extension;
+}
+
 function report(onStatus, message) {
   try { onStatus?.(message); } catch { /* a display error must not stop the work */ }
 }
@@ -82,7 +88,10 @@ async function shrinkImageFile(file, context) {
   if (!result.blob) return { blob: null, reason: result.reason };
   return {
     blob: result.blob,
-    name: context.name,
+    // The name follows what was written, not what was read: a PNG photograph
+    // offered as a JPEG must not download as "photo.png", and must certainly not
+    // download as "photo.jpg" while still holding PNG bytes.
+    name: replaceExtension(context.name, result.extension),
     mime: result.mime,
     method: result.mime === 'image/png'
       ? 'canvas, lossless PNG'

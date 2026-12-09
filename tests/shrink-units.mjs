@@ -483,6 +483,10 @@ check(shrinkOutputName('scan.bmp', 'image') === 'scan.jpg', 'a BMP is named .jpg
 check(shrinkOutputName('photo.heic', 'image') === 'photo.jpg', 'a HEIC is named .jpg');
 check(shrinkOutputName('track.m4a', 'audio') === 'track.m4a', 'an M4A keeps its name');
 check(shrinkOutputName('book.epub', 'office') === 'book.epub', 'an EPUB keeps its name');
+// Regression: the image row once downloaded as "big.jpg" holding PNG bytes,
+// because the name came from the source extension rather than from the encoder.
+check(shrinkOutputName('photo.png', 'image') === 'photo.png', 'a PNG source is named .png before the reducer decides');
+check(shrinkOutputName('scan.tif', 'image') === 'scan.jpg', 'a TIFF is named .jpg, because a canvas cannot write TIFF');
 
 /* ---------------------------------------------------------------- report */
 

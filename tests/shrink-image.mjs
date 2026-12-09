@@ -122,6 +122,18 @@ const brokenResult = await shrinkFile(broken, { preset: 'balanced' });
 check(brokenResult.blob === null && typeof brokenResult.reason === 'string' && brokenResult.reason.length > 10,
   'a damaged image is refused with a sentence: ' + brokenResult.reason);
 
+// The PNG-or-JPEG choice, through the orchestrator, with a photo that is saved as
+// PNG. Chromium showed this exact case coming back as a 17%-smaller PNG while
+// being named .jpg: the lossless pass reached the fallback's threshold, the JPEG
+// pass was not attempted, and the file kept the JPEG name it was given. A PNG
+// photograph must be offered as a JPEG.
+const pngPhotoFile = await makeImage({ width: 1400, height: 1000, type: 'png' });
+const pngPhotoResult = await shrinkFile(pngPhotoFile.file, { preset: 'balanced' });
+check(pngPhotoResult.blob?.type === 'image/jpeg',
+  'a PNG photograph is offered as a JPEG, not as a barely-smaller PNG');
+check(pngPhotoResult.name.endsWith('.jpg'), 'and its name says so: ' + pngPhotoResult.name);
+check(!/\(was 0 x 0\)/.test(pngPhotoResult.note || ''), 'the note still names the real source size: ' + pngPhotoResult.note);
+
 // The orchestrator must also accept what it should: a real photo through the
 // whole path, with the preset chosen and a name that keeps its extension.
 const bigPhoto = await makeImage({ width: 1600, height: 1200, type: 'jpg' });
