@@ -51,7 +51,9 @@ export async function planPngFallback({ file, targetBytes = null, keepLossless =
   const missedTarget = Boolean(targetBytes) && (!result.blob || result.blob.size > Number(targetBytes));
   const gainedLittle = !result.blob || result.blob.size > file.size * 0.85;
   if (!gainedLittle && !missedTarget) return { result, fellBack: false };
+  console.debug('[shrink] PNG fallback: trying JPEG (' + (result.blob ? result.blob.size : 'no blob') + ' bytes, ' + Math.round(((result.blob?.size ?? 0) / file.size) * 100) + '% of source)');
   const lossy = await run({ mime: 'image/jpeg' });
+  console.debug('[shrink] PNG fallback: JPEG gives ' + (lossy.blob ? lossy.blob.size + ' bytes (' + lossy.mime + ')' : 'nothing: ' + lossy.reason));
   if (lossy.blob && (!result.blob || lossy.blob.size < result.blob.size)) {
     return { result: lossy, fellBack: true };
   }
