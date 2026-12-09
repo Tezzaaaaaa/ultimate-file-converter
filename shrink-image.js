@@ -204,9 +204,15 @@ export async function shrinkImage(file, target, options = {}) {
   };
 }
 
-// A pass is worth keeping when it is at least 2% smaller, or has hit the target.
-function downEnough(size, before, targetBytes) {
-  if (targetBytes && size <= Number(targetBytes)) return true;
+// Whether the walk can stop and keep what it has.
+//
+// With a target, meeting the target is the only success: "2% smaller than the
+// original" is not what was asked for. Getting this wrong is what made the
+// browser suite fail three times with the same 78,928 bytes — the first JPEG
+// attempt was 63% smaller than the source, so the loop stopped after one pass
+// and never walked down to the 45 KB it had been given.
+export function downEnough(size, before, targetBytes) {
+  if (targetBytes) return size <= Number(targetBytes);
   return size <= before * 0.98;
 }
 

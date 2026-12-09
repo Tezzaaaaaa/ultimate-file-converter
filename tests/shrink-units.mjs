@@ -19,6 +19,7 @@ import { parseMediaInfo, parseProgress, videoArgs, audioArgs, audioOutputExtensi
 import { compressText, minifyJson } from '../shrink-text.js';
 import { shrinkZip, verifyZip, isOfficeName, OFFICE_KINDS, zipEntryStrategy } from '../shrink-zip.js';
 import { planPngFallback } from '../shrink-file.js';
+import { downEnough } from '../shrink-image.js';
 import { imageTargetSize, fitWithin, decodeRawPixels } from '../shrink-pdf.js';
 import { zlibSync, deflateSync } from 'fflate';
 
