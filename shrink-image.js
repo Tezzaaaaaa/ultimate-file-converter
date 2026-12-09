@@ -131,7 +131,12 @@ export async function shrinkImage(file, target, options = {}) {
   // 90% quality, and pretending otherwise is what produced a 78 KB "45 KB" file.
   // A real floor remains, because below it the picture is not worth having.
   const presetFloor = Number(target.minQuality) || 0.55;
-  const floor = options.targetBytes ? Math.min(presetFloor, 0.3) : presetFloor;
+  let floor = presetFloor;
+  // The floor is deliberately not lowered up front. Lowering it for every targeted
+  // run made an ordinary 206 KB PNG take six lower-quality passes before the JPEG
+  // fallback got its chance, and one of them won with a 17%-smaller PNG that the
+  // caller had stopped expecting. The floor is lowered only once the scale has
+  // nowhere left to go, further down.
   let scale = Number(target.scale) || 1;
   // A floor on the *short edge in pixels*, not on a fraction of the original. A
   // phone photo is 4000 px wide, and keeping a third of that is still 1300 px;
@@ -161,8 +166,14 @@ export async function shrinkImage(file, target, options = {}) {
       scale = Math.max(minScale, scale * 0.75);
       width2 = Math.max(1, Math.round(width * scale));
       height2 = Math.max(1, Math.round(height * scale));
+    } else if (options.targetBytes && floor > 0.3) {
+      // Out of resolution but not out of quality: the target is worth more than
+      // the preset's floor, so let quality drop further and keep walking. This is
+      // what a 45 KB request on a photo actually needs.
+      floor = Math.max(0.3, floor - 0.15);
+      quality = Math.max(floor, quality - 0.08);
     } else if (options.targetBytes && attempt < 9) {
-      // At the floor with a target still missed, halve the pixels: the user asked
+      // At both floors with a target still missed, halve the pixels: the user asked
       // for a size, and a smaller picture is a better answer than an apology. The
       // 240 px short edge is the only hard stop.
       scale = scale * 0.5;
