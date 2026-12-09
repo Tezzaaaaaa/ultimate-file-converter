@@ -254,6 +254,10 @@ async function run() {
   });
 
   const target = targetBytes();
+  // Logged explicitly: a size that is silently dropped between the input and the
+  // reducer looks exactly like a reducer that ignores it.
+  console.debug('[shrink] running ' + entries.length + ' file(s), preset ' + preset +
+    ', target ' + (target ? target + ' bytes' : 'none'));
   const results = [];
   for (const entry of entries) {
     entry.state = 'working';

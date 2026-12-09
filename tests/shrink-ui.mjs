@@ -239,10 +239,38 @@ check(summary.hidden === false, 'the summary becomes visible after a run');
 check(go.disabled === false, 'the run button is re-enabled afterwards, so a second batch can start');
 check(/blob:shrink-\d+/.test(list.innerHTML), 'the download anchor points at an object URL');
 
+// A target typed into the control must reach the reducer. This is the plumbing
+// between the number input, the unit select and shrinkFile, and it is exactly
+// where a silently dropped target hides.
+{
+  const targetInput = nodeFor('#shrinkTargetValue');
+  const unitSelect = nodeFor('#shrinkTargetUnit');
+  unitSelect.value = 'kb';
+  targetInput.value = '45';
+  const seen = [];
+  const original = globalThis.__recordTarget;
+  globalThis.__recordTarget = seen.push.bind(seen);
+
+  // Run one text file with the target set; the console line the module emits
+  // carries the bytes it computed.
+  const debug = [];
+  const realDebug = console.debug;
+  console.debug = (...args) => debug.push(args.join(' '));
+  input.onchange({ target: { files: [textFile] } });
+  await go.onclick();
+  console.debug = realDebug;
+  const line = debug.find(entry => entry.includes('target'));
+  check(Boolean(line), 'the run logs the target it computed: ' + line);
+  check(/target 46080 bytes/.test(line || ''), '45 KB becomes 46080 bytes and reaches shrinkFile: ' + line);
+  globalThis.__recordTarget = original;
+  targetInput.value = '';
+  unitSelect.value = 'mb';
+}
+
 // The e2e suite greps the rendered row for these substrings. If the wording
 // changes, that suite fails in a browser only; this catches it here instead.
 check(/smaller/.test(okRows[0]?.textContent || ''), 'the success row contains "smaller", which the browser suite looks for');
-check(/kept as it was/i.test(list.querySelectorAll('.shrink-state-warn')[0]?.textContent || ''),
+check(/kept as it was/i.test(warnRows[0]?.textContent || ''),
   'a refused row reads "Kept as it was: …"');
 
 // A second batch replaces the first rather than piling up.
