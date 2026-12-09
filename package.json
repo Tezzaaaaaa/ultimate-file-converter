@@ -4,10 +4,18 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test:offline": "node tests/offline-conversion.mjs",
-    "test:artwork": "node tests/artwork.mjs",
     "fixtures": "node tests/make-fixtures.mjs",
-    "test:artwork-units": "node tests/artwork-units.mjs"
+    "test:shrink": "node tests/shrink-units.mjs",
+    "test:shrink-ui": "node tests/shrink-ui.mjs",
+    "test:shrink-media": "node tests/shrink-media.mjs",
+    "test:shrink-image": "node tests/shrink-image.mjs",
+    "test:shrink-pdf": "node tests/shrink-pdf.mjs",
+    "test:shrink-engine": "node tests/shrink-engine.mjs",
+    "test:shrink-all": "npm run test:shrink && npm run test:shrink-ui && npm run test:shrink-media && npm run test:shrink-image && npm run test:shrink-pdf && npm run test:shrink-engine",
+    "test:shrink-e2e": "node tests/shrink.mjs",
+    "test:artwork-units": "node tests/artwork-units.mjs",
+    "test:artwork": "node tests/artwork.mjs",
+    "test:offline": "node tests/offline-conversion.mjs"
   },
   "dependencies": {
     "@ffmpeg/core": "0.12.10",
@@ -15,6 +23,7 @@
     "@ffmpeg/util": "0.12.2",
     "@fontsource/dm-sans": "5.3.0",
     "@fontsource/manrope": "5.3.0",
+    "fflate": "0.8.2",
     "jszip": "3.10.1",
     "pdf-lib": "1.17.1",
     "pdfjs-dist": "4.10.38",

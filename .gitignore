@@ -26,3 +26,5 @@ tests/downloads-artwork/
 tests/offline-output.mp4
 tests/downloads-matrix/
 tests/matrix/
+tests/fixtures-shrink/
+tests/downloads-shrink/

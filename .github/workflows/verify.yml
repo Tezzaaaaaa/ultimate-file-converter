@@ -33,6 +33,20 @@ jobs:
         run: npm run fixtures
       - name: Verify offline conversions
         run: npm run test:offline
+      - name: Verify shrink rules and package repacking
+        run: npm run test:shrink
+      - name: Verify the shrink interface wiring
+        run: npm run test:shrink-ui
+      - name: Verify shrinking media with the bundled FFmpeg
+        run: npm run test:shrink-media
+      - name: Verify shrinking images through a canvas
+        run: npm run test:shrink-image
+      - name: Verify shrinking PDFs
+        run: npm run test:shrink-pdf
+      - name: Verify the shrink orchestrator against a real encoder
+        run: npm run test:shrink-engine
+      - name: Verify shrinking in a browser
+        run: npm run test:shrink-e2e
       - name: Verify album artwork lookups
         run: npm run test:artwork-units
       - name: Verify album artwork embedding

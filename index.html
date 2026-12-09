@@ -16,6 +16,7 @@
     <span>convert<span class="brand-dot">.</span></span>
   </a>
   <div class="header-links">
+    <a class="header-link" href="#shrink">Shrink files</a>
     <a class="header-link" href="#artwork">Album artwork</a>
     <div class="header-note"><span class="status-dot"></span> Private &amp; runs locally</div>
   </div>
@@ -65,6 +66,70 @@
     <div class="section-heading compact"><div><div class="step-label">READY TO GO</div><h2>Your files are ready</h2><p>Download a file or save everything at once.</p></div><button class="button button-outline" id="downloadAll" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5M12 15V3"/></svg>Download all</button></div>
     <div class="downloads-head"><span>Converted files</span></div>
     <div id="downloadList"></div>
+  </section>
+
+  <section class="shrink surface-card" id="shrink" aria-label="Make files smaller">
+    <div class="section-heading">
+      <div>
+        <div class="step-label"><span class="workspace-step">S</span> SHRINK TOOL</div>
+        <h2>Make files smaller</h2>
+        <p>Pick files, choose how hard to squeeze, and download smaller copies. Everything runs in the browser.</p>
+      </div>
+      <span class="artwork-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/><path d="m9 9 6 6m0-6-6 6"/></svg> Shrink</span>
+    </div>
+
+    <label class="drop drop-compact" id="shrinkDrop">
+      <input id="shrinkFile" type="file" multiple accept="image/*,audio/*,video/*,.pdf,.docx,.xlsx,.pptx,.odt,.ods,.odp,.epub,.zip,.txt,.md,.html,.csv,.json,.xml,.rtf,.log" hidden>
+      <span class="drop-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/><path d="m9 9 6 6m0-6-6 6"/></svg></span>
+      <span class="drop-title" id="shrinkDropTitle">Choose files or drop them here</span>
+      <span class="drop-hint" id="shrinkDropHint">Images, audio, video, PDFs, Office files, ZIPs and text</span>
+      <span class="drop-browse">Browse files <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
+    </label>
+
+    <div class="shrink-settings" id="shrinkSettings" hidden>
+      <div class="shrink-setting">
+        <span class="shrink-setting-label">Strength</span>
+        <div class="shrink-presets" id="shrinkPresets" role="radiogroup" aria-label="How hard to shrink">
+          <button class="shrink-preset" type="button" role="radio" data-preset="light" aria-checked="false">
+            <span>Light</span><small>Barely visible difference</small>
+          </button>
+          <button class="shrink-preset is-selected" type="button" role="radio" data-preset="balanced" aria-checked="true">
+            <span>Balanced</span><small>Good trade-off</small>
+          </button>
+          <button class="shrink-preset" type="button" role="radio" data-preset="strong" aria-checked="false">
+            <span>Strong</span><small>Smallest sensible</small>
+          </button>
+        </div>
+        <p class="shrink-setting-hint" id="shrinkPresetHint">Good trade-off</p>
+      </div>
+
+      <div class="shrink-setting shrink-setting-row">
+        <label class="shrink-target" for="shrinkTargetValue">
+          <span class="shrink-setting-label">Target size <em>optional</em></span>
+          <span class="shrink-target-field">
+            <input id="shrinkTargetValue" type="number" min="1" step="any" inputmode="decimal" placeholder="e.g. 5">
+            <select id="shrinkTargetUnit" aria-label="Target size unit">
+              <option value="mb">MB</option>
+              <option value="kb">KB</option>
+            </select>
+          </span>
+        </label>
+        <p class="shrink-setting-hint" id="shrinkTargetHint">Optional. Leave empty to shrink by the strength preset.</p>
+      </div>
+    </div>
+
+    <div class="shrink-list" id="shrinkList" hidden></div>
+
+    <div class="shrink-actions" id="shrinkActions" hidden>
+      <span class="privacy-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/><path d="m9 12 2 2 4-4"/></svg> Processed on this device</span>
+      <span class="shrink-action-buttons">
+        <button class="button button-ghost" id="shrinkClear" type="button">Clear all</button>
+        <button class="button button-primary" id="shrinkGo" type="button"><span>Shrink files</span><svg class="button-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
+      </span>
+    </div>
+
+    <div class="shrink-summary" id="shrinkSummary" hidden></div>
+    <div class="shrink-downloads" id="shrinkDownloads" hidden></div>
   </section>
 
   <section class="artwork surface-card" id="artwork" aria-label="Album artwork finder">
@@ -146,6 +211,7 @@
 
 <footer><span>© 2026 Convert. Simple tools, thoughtfully made.</span><span class="footer-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg> Private by design</span></footer>
 <script type="module" src="./app.js"></script>
+<script type="module" src="./shrink-ui.js"></script>
 <script type="module" src="./artwork-ui.js"></script>
 </body>
 </html>
