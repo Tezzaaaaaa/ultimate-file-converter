@@ -36,8 +36,12 @@ function report(onStatus, message) {
 // preserving a format nobody chose on purpose.
 //
 // The condition matters, and getting it wrong is easy:
-//  * the lossless pass gained little (under 15%): try JPEG, because the source
-//    was probably never a lossless image to begin with;
+//  * the lossless pass did not do much (the PNG is still over 60% of the source):
+//    try JPEG. A photograph saved as PNG lands here; so does any image that a
+//    lossless re-encode cannot help. The 60% line is deliberately generous: a
+//    screenshot or line drawing that a lossless pass cuts to well under half its
+//    size is never touched, while a photo that only reaches 81% is offered the
+//    format it should have been saved in;
 //  * the lossless pass missed a target the user asked for: always try JPEG,
 //    because "a bit smaller" is not what they asked for;
 //  * otherwise keep the PNG. A screenshot that shrank 40% losslessly must not be
@@ -49,7 +53,7 @@ export async function planPngFallback({ file, targetBytes = null, keepLossless =
   let result = await run({ mime: keepLossless ? 'image/png' : 'image/jpeg' });
   if (!keepLossless) return { result, fellBack: false };
   const missedTarget = Boolean(targetBytes) && (!result.blob || result.blob.size > Number(targetBytes));
-  const gainedLittle = !result.blob || result.blob.size > file.size * 0.85;
+  const gainedLittle = !result.blob || result.blob.size > file.size * 0.6;
   if (!gainedLittle && !missedTarget) return { result, fellBack: false };
   console.debug('[shrink] PNG fallback: trying JPEG (' + (result.blob ? result.blob.size : 'no blob') + ' bytes, ' + Math.round(((result.blob?.size ?? 0) / file.size) * 100) + '% of source)');
   const lossy = await run({ mime: 'image/jpeg' });

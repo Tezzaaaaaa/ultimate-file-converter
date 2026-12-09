@@ -71,7 +71,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          body=$(printf '%s\n' '### Browser test evidence' '' '```' \
+          body=$(printf '%s\n' "### Browser test evidence for ${GITHUB_SHA:0:7}" '' '```' \
             "$(tail -c 6000 tests/downloads-shrink/run.log 2>/dev/null || echo 'no run.log was written')" '```')
           gh pr comment "$PR_NUMBER" --body "$body" || true
       - name: Verify album artwork lookups

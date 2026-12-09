@@ -74,6 +74,9 @@ const note=(ok,message)=>{
 // Each phase announces itself. Without this a stall and a hard failure look the
 // same in CI, where the only evidence is the console.
 const step=name=>log('\n--- '+name+' ---');
+// Which code this run is testing. Without it, a report that arrives late reads
+// exactly like one for the newest commit.
+log('commit: '+(process.env.GITHUB_SHA||'local').slice(0,7)+'  node: '+process.version);
 
 let page,context,errors=[];
 try{
