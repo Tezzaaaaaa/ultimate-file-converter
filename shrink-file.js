@@ -78,6 +78,10 @@ async function shrinkImageFile(file, context) {
   // sharp edges; everything else becomes a JPEG, which is what makes a
   // photograph genuinely smaller. A browser without a JPEG writer gets WebP.
   const keepPng = extension === 'png' || extension === 'gif';
+  // A PNG the lossless pass barely improved is a photograph in the wrong format.
+  // The JPEG pass is tried, and when it is smaller it is used even though it is
+  // not below the 85% line: 17% smaller as a JPEG is a better answer than 17%
+  // smaller as a PNG, and the row then says plainly what happened.
   const { result, fellBack } = await planPngFallback({
     file,
     targetBytes,
@@ -85,6 +89,12 @@ async function shrinkImageFile(file, context) {
     run: options => shrinkImage(file, target, { ...options, targetBytes, onStatus })
   });
   if (fellBack) context.imageFallback = 'This photograph was saved as PNG; a JPEG at the same size is far smaller.';
+  else if (keepPng && result.mime === 'image/png' && result.blob && result.blob.size > file.size * 0.85) {
+    // Still a barely-improved PNG, which means the JPEG pass was tried and was not
+    // smaller. Saying so is the honest result, and it is also the last thing the
+    // red flag "the row says lossless PNG and the download is named .jpg" needs.
+    context.imageFallback = 'A JPEG copy was tried too and came out larger, so the PNG was kept.';
+  }
   if (!result.blob) return { blob: null, reason: result.reason };
   return {
     blob: result.blob,

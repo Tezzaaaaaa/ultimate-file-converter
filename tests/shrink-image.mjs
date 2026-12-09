@@ -130,7 +130,12 @@ check(brokenResult.blob === null && typeof brokenResult.reason === 'string' && b
 const pngPhotoFile = await makeImage({ width: 1400, height: 1000, type: 'png' });
 const pngPhotoResult = await shrinkFile(pngPhotoFile.file, { preset: 'balanced' });
 check(pngPhotoResult.blob?.type === 'image/jpeg',
-  'a PNG photograph is offered as a JPEG, not as a barely-smaller PNG');
+  'a PNG photograph is offered as a JPEG, not as a barely-smaller PNG' +
+    (pngPhotoResult.blob?.type === 'image/png' ? ' (' + pngPhotoResult.blob.size + ' bytes, note: ' + pngPhotoResult.note + ')' : ''));
+if (pngPhotoResult.blob?.type === 'image/png') {
+  check(/JPEG copy was tried/.test(pngPhotoResult.note || ''),
+    'if a PNG is kept anyway, the note says the JPEG copy was tried: ' + pngPhotoResult.note);
+}
 check(pngPhotoResult.name.endsWith('.jpg'), 'and its name says so: ' + pngPhotoResult.name);
 check(!/\(was 0 x 0\)/.test(pngPhotoResult.note || ''), 'the note still names the real source size: ' + pngPhotoResult.note);
 
