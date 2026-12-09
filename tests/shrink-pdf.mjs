@@ -21,7 +21,7 @@ function check(ok, label) {
 }
 
 installCanvasShim();
-const { shrinkPdf } = await import('../shrink-pdf.js');
+const { shrinkPdf } = await import('../src/shrink/shrink-pdf.js');
 
 /* ------------------------------------------------------------- fixtures --- */
 

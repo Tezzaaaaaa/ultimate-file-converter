@@ -15,8 +15,8 @@ import {
   videoArgs, audioArgs, gifArgs, imageArgs,
   probeMedia, parseProgress, parseMediaInfo,
   writeBytes, readBytes, removeFiles, fileSystemName
-} from '../shrink-media.js';
-import { videoTarget, audioTarget, imageTarget, presetFor } from '../shrink.js';
+} from '../src/shrink/shrink-media.js';
+import { videoTarget, audioTarget, imageTarget, presetFor } from '../src/shrink/shrink.js';
 
 let checks = 0;
 let failures = 0;

@@ -14,13 +14,13 @@ import {
   detectKind, isShrinkable, extensionOf, presetFor, presetSummary, videoTarget, audioTarget,
   bitrateForTargetSize, imageTarget, shrinkOutcome, describeOutcome, formatBytes, shrinkOutputName,
   kindSupport, MINIMUM_SAVING, shrinkPresets, audioCodecForOutput
-} from '../shrink.js';
-import { parseMediaInfo, parseProgress, videoArgs, audioArgs, audioOutputExtension, videoContainerFor, gifArgs, imageArgs, imageOutputExtension } from '../shrink-media.js';
-import { compressText, minifyJson } from '../shrink-text.js';
-import { shrinkZip, verifyZip, isOfficeName, OFFICE_KINDS, zipEntryStrategy } from '../shrink-zip.js';
-import { planPngFallback } from '../shrink-file.js';
-import { downEnough } from '../shrink-image.js';
-import { imageTargetSize, fitWithin, decodeRawPixels } from '../shrink-pdf.js';
+} from '../src/shrink/shrink.js';
+import { parseMediaInfo, parseProgress, videoArgs, audioArgs, audioOutputExtension, videoContainerFor, gifArgs, imageArgs, imageOutputExtension } from '../src/shrink/shrink-media.js';
+import { compressText, minifyJson } from '../src/shrink/shrink-text.js';
+import { shrinkZip, verifyZip, isOfficeName, OFFICE_KINDS, zipEntryStrategy } from '../src/shrink/shrink-zip.js';
+import { planPngFallback } from '../src/shrink/shrink-file.js';
+import { downEnough } from '../src/shrink/shrink-image.js';
+import { imageTargetSize, fitWithin, decodeRawPixels } from '../src/shrink/shrink-pdf.js';
 import { zlibSync, deflateSync } from 'fflate';
 
 const failures = [];

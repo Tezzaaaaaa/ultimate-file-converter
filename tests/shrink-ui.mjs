@@ -198,7 +198,7 @@ globalThis.requestAnimationFrame = callback => setTimeout(callback, 0);
 
 /* ------------------------------------------------------------------- run --- */
 
-await import('../shrink-ui.js');
+await import('../src/shrink/shrink-ui.js');
 
 const list = nodeFor('#shrinkList');
 const go = nodeFor('#shrinkGo');
@@ -312,7 +312,7 @@ check(go.disabled === true, 'the run button is disabled while the queue is empty
 // The HTML and the module must agree on the ids, or the page renders controls
 // that do nothing.
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const ui = readFileSync(new URL('../shrink-ui.js', import.meta.url), 'utf8');
+const ui = readFileSync(new URL('../src/shrink/shrink-ui.js', import.meta.url), 'utf8');
 for (const id of new Set([...ui.matchAll(/querySelector\('#([\w-]+)'\)/g)].map(match => match[1]))) {
   // An id the module renders itself (#shrinkDownloadAll is inside the markup it
   // writes into #shrinkDownloads) does not belong in index.html.

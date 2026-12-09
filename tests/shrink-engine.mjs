@@ -27,10 +27,10 @@ function check(ok, label) {
 const ffmpeg = new FFmpeg();
 await ffmpeg.load();
 
-const media = await import('../shrink-media.js');
+const media = await import('../src/shrink/shrink-media.js');
 media.useShrinkEngine(ffmpeg);
-const { shrinkFile } = await import('../shrink-file.js');
-const { detectKind } = await import('../shrink.js');
+const { shrinkFile } = await import('../src/shrink/shrink-file.js');
+const { detectKind } = await import('../src/shrink/shrink.js');
 
 let counter = 0;
 async function makeVideo(extension, { width = 640, height = 360, seconds = 3, kbps = 2500 } = {}) {

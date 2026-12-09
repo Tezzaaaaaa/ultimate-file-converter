@@ -4,10 +4,10 @@ Make a file smaller without changing what it is — the right way for each kind,
 that is only offered when it genuinely shrank.
 
 This skill runs entirely in the browser as part of the Convert app. The reference implementation is
-`shrink.js` (format detection, presets, the size maths, the outcome rules), `shrink-file.js` (one
-entry point that picks the reducer), `shrink-media.js` (FFmpeg encoders), `shrink-pdf.js` (page-image
-recompression), `shrink-image.js` (canvas encoding, GIF pass-through to FFmpeg), `shrink-text.js`
-(text and JSON) and `shrink-zip.js` (Office and Zip packages). `shrink-ui.js` is the interface.
+`src/shrink/shrink.js` (format detection, presets, the size maths, the outcome rules), `src/shrink/shrink-file.js` (one
+entry point that picks the reducer), `src/shrink/shrink-media.js` (FFmpeg encoders), `src/shrink/shrink-pdf.js` (page-image
+recompression), `src/shrink/shrink-image.js` (canvas encoding, GIF pass-through to FFmpeg), `src/shrink/shrink-text.js`
+(text and JSON) and `src/shrink/shrink-zip.js` (Office and Zip packages). `src/shrink/shrink-ui.js` is the interface.
 
 The regression suites run in layers, and each one catches something the layer above cannot:
 
@@ -111,12 +111,12 @@ The regression suites run in layers, and each one catches something the layer ab
 
 ## Files
 
-- `shrink.js` — kinds, presets, bitrate/resolution maths, outcome rules, naming, format notes.
-- `shrink-file.js` — the single entry point and the per-kind dispatch.
-- `shrink-media.js` — FFmpeg loading, stream probing, video/audio/GIF argument builders.
-- `shrink-pdf.js` — PDF page-image recompression and its sizing helpers.
-- `shrink-image.js` — canvas encode loop, image decoding, text hand-off.
-- `shrink-text.js` — deterministic gzip, JSON minification.
-- `shrink-zip.js` — Office/Zip repacking and verification.
-- `shrink-ui.js` — the shrink section: intake, presets, target size, results, downloads.
+- `src/shrink/shrink.js` — kinds, presets, bitrate/resolution maths, outcome rules, naming, format notes.
+- `src/shrink/shrink-file.js` — the single entry point and the per-kind dispatch.
+- `src/shrink/shrink-media.js` — FFmpeg loading, stream probing, video/audio/GIF argument builders.
+- `src/shrink/shrink-pdf.js` — PDF page-image recompression and its sizing helpers.
+- `src/shrink/shrink-image.js` — canvas encode loop, image decoding, text hand-off.
+- `src/shrink/shrink-text.js` — deterministic gzip, JSON minification.
+- `src/shrink/shrink-zip.js` — Office/Zip repacking and verification.
+- `src/shrink/shrink-ui.js` — the shrink section: intake, presets, target size, results, downloads.
 - `tests/shrink-units.mjs` — 150+ checks with no browser and no FFmpeg download.

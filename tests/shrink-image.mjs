@@ -56,9 +56,9 @@ async function inspect(blob) {
   };
 }
 
-const { shrinkImage } = await import('../shrink-image.js');
-const { imageTarget } = await import('../shrink.js');
-const { shrinkFile } = await import('../shrink-file.js');
+const { shrinkImage } = await import('../src/shrink/shrink-image.js');
+const { imageTarget } = await import('../src/shrink/shrink.js');
+const { shrinkFile } = await import('../src/shrink/shrink-file.js');
 
 /* ------------------------------------------------------- a photograph ----- */
 
@@ -172,7 +172,7 @@ if (pngResult.blob.type === 'image/jpeg') {
 // A browser that refuses to encode must produce a sentence, not the word
 // "decode". The two failures are different and a user can act on only one.
 {
-  const { shrinkImage } = await import('../shrink-image.js');
+  const { shrinkImage } = await import('../src/shrink/shrink-image.js');
   const photo = await makeImage({ width: 300, height: 200, type: 'jpg' });
 
   // Every encode refused: the reason must name encoding, not decoding.
@@ -197,7 +197,7 @@ if (pngResult.blob.type === 'image/jpeg') {
 // neither source of dimensions there is nothing to draw, and the failure has to
 // be a sentence rather than a blank image.
 {
-  const { shrinkImage } = await import('../shrink-image.js');
+  const { shrinkImage } = await import('../src/shrink/shrink-image.js');
   const realBitmap = globalThis.createImageBitmap;
   const photo = await makeImage({ width: 200, height: 100, type: 'jpg' });
   globalThis.createImageBitmap = async () => ({ width: 0, height: 0, close() {} });

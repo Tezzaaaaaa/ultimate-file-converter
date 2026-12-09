@@ -3,8 +3,8 @@
 Find the matching album cover for an audio file and embed it without losing metadata.
 
 This skill runs entirely in the browser as part of the Convert app. The reference
-implementation is `artwork.js` (tag reading, search, byte-level writers) plus
-`artwork-ui.js` (the interface) and `artwork-engine.js` (FFmpeg fallback). The
+implementation is `src/artwork/artwork.js` (tag reading, search, byte-level writers) plus
+`src/artwork/artwork-ui.js` (the interface) and `src/artwork/artwork-engine.js` (FFmpeg fallback). The
 regression suite is `tests/artwork.mjs`.
 
 ## When to use it
@@ -91,7 +91,7 @@ regression suite is `tests/artwork.mjs`.
 
 ## Files
 
-- `artwork.js` — container detection, readers, writers, search and ranking.
-- `artwork-ui.js` — the artwork section: file intake, candidate grid, embed, verify, download.
-- `artwork-engine.js` — lazily loaded FFmpeg wrapper used by the Ogg/Opus and re-container paths.
+- `src/artwork/artwork.js` — container detection, readers, writers, search and ranking.
+- `src/artwork/artwork-ui.js` — the artwork section: file intake, candidate grid, embed, verify, download.
+- `src/artwork/artwork-engine.js` — lazily loaded FFmpeg wrapper used by the Ogg/Opus and re-container paths.
 - `tests/artwork.mjs` — mocked-search end-to-end suite that validates every output with `ffprobe`.

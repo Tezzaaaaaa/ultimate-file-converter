@@ -3,7 +3,7 @@
 // candidate ranking. Run with `npm run test:artwork-units`.
 
 import { parseAppleMusicUrl, appleArtworkUrl, guessFromFileName, scoreCandidate, similarity,
-  closeness, isConfidentCandidate, isRelevantCandidate, isSearchable } from '../artwork.js';
+  closeness, isConfidentCandidate, isRelevantCandidate, isSearchable } from '../src/artwork/artwork.js';
 
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); console.log((ok ? 'PASS: ' : 'FAIL: ') + message); };
