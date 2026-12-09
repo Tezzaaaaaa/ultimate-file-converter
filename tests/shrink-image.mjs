@@ -22,7 +22,7 @@ function check(ok, label) {
   console.error('FAIL: ' + label);
 }
 
-const { ffmpeg } = installCanvasShim();
+const { ffmpeg, Canvas } = installCanvasShim();
 
 // Build a real encoded image with FFmpeg and wrap it as a File, which is what
 // the interface hands over.
@@ -165,6 +165,46 @@ if (pngResult.blob.type === 'image/jpeg') {
   // happen is a "shrunk" file that is barely smaller than the original.
   check(pngResult.blob.type === 'image/png' && pngResult.outcome.ratio >= 0.05,
     'a PNG that stays PNG still clears the 5% gate (' + Math.round(pngResult.outcome.ratio * 100) + '%)');
+}
+
+/* ------------------------------------------------------ honest refusals ----- */
+
+// A browser that refuses to encode must produce a sentence, not the word
+// "decode". The two failures are different and a user can act on only one.
+{
+  const { shrinkImage } = await import('../shrink-image.js');
+  const photo = await makeImage({ width: 300, height: 200, type: 'jpg' });
+
+  // Every encode refused: the reason must name encoding, not decoding.
+  const realDocument = globalThis.document;
+  globalThis.document = {
+    createElement: () => {
+      const canvas = new Canvas();
+      // A browser that will not produce a blob for this content.
+      canvas.toBlob = callback => callback(null);
+      return canvas;
+    }
+  };
+  const refused = await shrinkImage(photo.file, imageTarget({ width: 300, height: 200, preset: 'balanced' }), { mime: 'image/jpeg' });
+  globalThis.document = realDocument;
+  check(refused.blob === null, 'an image the browser refuses to encode is not offered');
+  check(/encode/i.test(refused.reason || ''), 'the refusal says the encode failed, not that the image could not be decoded: ' + refused.reason);
+  check(!/decod/i.test(refused.reason || ''), 'the refusal does not misattribute an encode failure to a decode error');
+}
+
+// A bitmap that reports no size still has the target's dimensions to work from,
+// which is why the orchestrator measures the image before handing it over. With
+// neither source of dimensions there is nothing to draw, and the failure has to
+// be a sentence rather than a blank image.
+{
+  const { shrinkImage } = await import('../shrink-image.js');
+  const realBitmap = globalThis.createImageBitmap;
+  const photo = await makeImage({ width: 200, height: 100, type: 'jpg' });
+  globalThis.createImageBitmap = async () => ({ width: 0, height: 0, close() {} });
+  const result = await shrinkImage(photo.file, { width: 0, height: 0, quality: 0.78, minQuality: 0.62, scale: 1 }, { mime: 'image/jpeg' });
+  globalThis.createImageBitmap = realBitmap;
+  check(result.blob === null, 'an image with no dimensions from either source is not offered');
+  check(/size/i.test(result.reason || ''), 'the refusal names the missing size: ' + result.reason);
 }
 
 /* --------------------------------------------------------------- report --- */
