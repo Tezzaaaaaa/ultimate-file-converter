@@ -51,6 +51,10 @@ All notable changes to this project are documented here.
 - Fixed: an image row read "1400 x 1000 (was 0 x 0)". The original dimensions were read from the
   bitmap after it had been closed, and a closed `ImageBitmap` reports nothing. A browser was the only
   place this showed, so the canvas stand-in used by the tests now closes the same way.
+- Fixed: when a browser refused every attempt to re-encode an image, the shrinker threw a
+  `TypeError` instead of explaining itself - the result was inspected before it was known to
+  exist. A refusal now names the encode rather than the decode, and one refused size no longer
+  stops the walk.
 - Fixed: a size target on a large photo could not be reached. The quality walk stopped at a third of
   the original resolution, which is still 467 px on a 1400 px image, and the result sat at 78 KB
   against a 45 KB target. The floor is now the short edge in pixels (240), with a final halving when

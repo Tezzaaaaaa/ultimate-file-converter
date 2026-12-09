@@ -78,9 +78,18 @@ function drawScaled(bitmap, width, height, flattenWhite) {
   return canvas;
 }
 
+// The last reason an encode failed, so a null result can be explained. A browser
+// that cannot write a format hands back null with no detail at all; without this
+// the interface can only say the image could not be decoded, which may be false.
+let lastEncodeError = '';
+
 function toBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => {
-    canvas.toBlob(result => result ? resolve(result) : reject(new Error('the browser could not encode ' + type.split('/').pop())), type, quality);
+    canvas.toBlob(result => {
+      if (result) { resolve(result); return; }
+      lastEncodeError = 'the browser could not encode ' + type.split('/').pop() + ' at ' + Math.round((quality ?? 1) * 100) + '% quality';
+      reject(new Error(lastEncodeError));
+    }, type, quality);
   });
 }
 
@@ -110,9 +119,20 @@ export async function encoderSupports(type) {
 export async function shrinkImage(file, target, options = {}) {
   const onStatus = options.onStatus || (() => {});
   onStatus('Decoding the image…');
-  const bitmap = await decodeImage(file);
+  let bitmap;
+  try {
+    bitmap = await decodeImage(file);
+  } catch (error) {
+    return { blob: null, reason: error?.message || 'this image could not be decoded' };
+  }
   const width = bitmap.width || target.width;
   const height = bitmap.height || target.height;
+  if (!width || !height) {
+    // A bitmap that reports no size is closed, or was never decoded properly.
+    // Re-encoding it would draw nothing and produce a valid, empty image.
+    bitmap.close?.();
+    return { blob: null, reason: 'the browser decoded this image without reporting its size, so it cannot be re-encoded safely' };
+  }
   if (width * height > MAX_PIXELS) {
     bitmap.close?.();
     return { blob: null, reason: 'this image is too large to re-encode safely in a browser tab' };
@@ -155,8 +175,26 @@ export async function shrinkImage(file, target, options = {}) {
     onStatus('Re-encoding at ' + width2 + ' x ' + height2 +
       (lossless ? ' (lossless)' : ', quality ' + Math.round(quality * 100) + '%') + '…');
     const canvas = drawScaled(bitmap, width2, height2, flattenWhite);
-    const blob = await toBlob(canvas, mime, lossless ? undefined : quality);
-    if (!best || blob.size < best.blob.size) best = { blob, quality, width: width2, height: height2, mime };
+    let blob = null;
+    try {
+      blob = await toBlob(canvas, mime, lossless ? undefined : quality);
+    } catch (error) {
+      // One refused encode is recoverable: a browser that will not write at this
+      // size may well write the next one. The reason is kept for the report if
+      // nothing succeeds, because "could not be decoded" would be a lie.
+      lastEncodeError = error?.message || lastEncodeError;
+    }
+    if (blob && (!best || blob.size < best.blob.size)) best = { blob, quality, width: width2, height: height2, mime };
+    if (!blob) {
+      // No point walking quality downwards into the same refusal.
+      if (scale > minScale + 0.01) {
+        scale = Math.max(minScale, scale * 0.75);
+        width2 = Math.max(1, Math.round(width * scale));
+        height2 = Math.max(1, Math.round(height * scale));
+        continue;
+      }
+      break;
+    }
     const enough = !options.targetBytes || blob.size <= Number(options.targetBytes);
     if (downEnough(blob.size, file.size, options.targetBytes) && enough) break;
     // A lossy encode uses the quality range first; only then does it give up
@@ -184,8 +222,15 @@ export async function shrinkImage(file, target, options = {}) {
   }
   bitmap.close?.();
 
+  // The null check comes first: reaching for best.blob before it threw a
+  // TypeError straight out of the shrinker whenever every encode failed, which is
+  // the one case where a sentence matters most.
+  if (!best) {
+    bitmap.close?.();
+    return { blob: null, reason: lastEncodeError || 'every attempt to re-encode this image failed' };
+  }
   const actualMime = best.blob.type || mime;
-  if (!best || best.blob.size >= file.size * (1 - 0.01)) {
+  if (best.blob.size >= file.size * (1 - 0.01)) {
     return {
       blob: null,
       reason: lossless
