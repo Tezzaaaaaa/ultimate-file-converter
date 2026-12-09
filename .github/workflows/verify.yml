@@ -10,6 +10,9 @@ on:
 
 permissions:
   contents: read
+  # The browser test posts its own failure evidence as a PR comment, because the
+  # job log and artifacts are not always reachable. It only ever writes there.
+  pull-requests: write
 
 jobs:
   verify:
@@ -33,6 +36,44 @@ jobs:
         run: npm run fixtures
       - name: Verify offline conversions
         run: npm run test:offline
+      - name: Verify shrink rules and package repacking
+        run: npm run test:shrink
+      - name: Verify the shrink interface wiring
+        run: npm run test:shrink-ui
+      - name: Verify shrinking media with the bundled FFmpeg
+        run: npm run test:shrink-media
+      - name: Verify shrinking images through a canvas
+        run: npm run test:shrink-image
+      - name: Verify shrinking PDFs
+        run: npm run test:shrink-pdf
+      - name: Verify the shrink orchestrator against a real encoder
+        run: npm run test:shrink-engine
+      - name: Verify shrinking in a browser
+        id: browser-test
+        run: npm run test:shrink-e2e
+      # The browser test is the only suite that can fail in a way the console does
+      # not explain (a stalled download, a canvas the browser refuses). Upload the
+      # evidence it writes, and on a pull request also paste it where it can be
+      # read without downloading anything.
+      - name: Keep the browser test's evidence
+        if: failure() && steps.browser-test.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: shrink-e2e-evidence
+          path: |
+            tests/downloads-shrink/failure.*
+            tests/downloads-shrink/run.log
+          if-no-files-found: ignore
+          retention-days: 5
+      - name: Report the browser test's failure
+        if: failure() && steps.browser-test.outcome == 'failure' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          body=$(printf '%s\n' "### Browser test evidence for ${GITHUB_SHA:0:7}" '' '```' \
+            "$(tail -c 6000 tests/downloads-shrink/run.log 2>/dev/null || echo 'no run.log was written')" '```')
+          gh pr comment "$PR_NUMBER" --body "$body" || true
       - name: Verify album artwork lookups
         run: npm run test:artwork-units
       - name: Verify album artwork embedding

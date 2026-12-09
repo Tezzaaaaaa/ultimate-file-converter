@@ -18,10 +18,60 @@ Convert batches of media, images, documents, spreadsheets and presentations dire
 - Text-based document conversion for TXT, Markdown, HTML, DOCX, ODT, RTF and PDF
 - Spreadsheet conversion for XLSX, XLS, CSV and ODS, including basic text-based PDF export
 - Basic presentation text extraction/rebuilding for PPTX and ODP inputs
+- File shrinking: images, audio, video, PDFs, Office documents, ZIPs and text re-encoded smaller,
+  with three strength presets, an optional target size, and a result only offered when it really got
+  smaller
 - ZIP packaging, progress reporting, and individual or batch downloads
 - Album artwork finder: reads an audio file's tags, looks up the matching release cover, and
   embeds it with the metadata intact
+- Shrink tool: three strength presets and an optional target size, with byte-level verification before
+  every download
 - Responsive shadcn/ui-inspired interface with Lucide-style icons and reduced-motion support
+
+## Shrink tool
+
+The shrink section makes files smaller without changing what they are. Pick files, choose a
+strength (Light, Balanced or Strong), and optionally a target size; everything runs on the device.
+
+How each kind is reduced:
+
+| Files | What is done |
+| --- | --- |
+| JPG, PNG, WEBP, AVIF, HEIC, BMP, TIFF | Decoded, resampled to a smaller long edge and re-encoded. PNG stays lossless; photographs become JPEG. Encoding quality is walked down (and the scale reduced) until the result fits, so a file is never handed back bigger than it arrived. |
+| GIF | Every frame is re-encoded through FFmpeg with its own palette and the timing kept, so the animation survives. |
+| MP3, M4A, AAC, OGG, OPUS | Re-encoded once at a lower bitrate. A file that is already below 112 kbps is barely touched and told so, because a second lossy pass costs more quality than the size is worth. |
+| WAV, AIFF, FLAC, ALAC | Kept lossless as FLAC (every sample preserved) unless a specific size is asked for, in which case a smaller lossy copy is offered. |
+| MP4, MOV, WEBM, MKV, AVI | Re-encoded as H.264 at a bitrate computed from resolution, frame rate and the preset, capped at the preset's long edge (1080p on Balanced, 720p on Strong). A rotated phone clip is capped as portrait, not landscape. WebM and AVI are written as MP4, because WebM cannot carry H.264 and an AVI's index makes seeking unreliable. |
+| PDF | Each page image is inflated (Flate or JPEG), re-encoded at a lower DPI and JPEG quality, and written back in the same place with the same footprint. Text, vector art, links and form fields are untouched. |
+| DOCX, XLSX, PPTX, ODT, ODS, ODP, EPUB | The Zip parts are recompressed with stored junk dropped (writer thumbnails, custom previews), then the package is re-opened and every content part is verified before download. |
+| ZIP | Entries are re-deflated; entries that are already compressed are stored instead of wasted work. |
+| TXT, MD, CSV, JSON, HTML, XML | Compressed to `.gz` byte for byte. JSON is minified first, with the parsed value proven identical. |
+
+Rules the tool follows:
+
+- **A result is only offered when it is really smaller.** A rewrite that grows, or saves under 5%,
+  is refused and the reason is shown beside the file instead of a bigger file labelled "shrunk".
+- **A target size is an upper bound, not a promise.** Video and images get a second, slower pass
+  aimed at what actually came out (an audio target is already a hard bitrate ceiling). When the
+  target cannot be reached without making the file unusable, the tool says so.
+- **Nothing is invented.** No OCR, no upscaling, no quietly dropped pages, tracks, sheets or entries.
+  Every rewritten package and every compressed text file is read back before it is offered.
+- **Formats a browser cannot write back are named honestly.** A TIFF becomes a `.jpg`; a WebM
+  re-encoded to H.264 becomes an `.mp4`; a WMA that has to be re-containerised says so.
+
+`npm run test:shrink` checks the format detection, the size maths, the presets, the FFmpeg
+argument builders, the PDF image decoder and sizing helpers, the JSON minifier and the Zip/ODF
+repacker in plain Node, with no browser and no FFmpeg download. `npm run test:shrink-media` goes
+further: it runs the real argument builders against the bundled WebAssembly FFmpeg in Node, encoding
+a generated video, WAV, MP3, PNG and GIF, then reopening each result to confirm the stream survived.
+`npm run test:shrink-engine` runs the whole orchestrator against that same encoder, so the dispatch,
+probing, naming and 5% gate are covered end to end rather than layer by layer — the join between two
+correct halves is where the bugs were. `npm run test:shrink-image` and `npm run test:shrink-pdf` do
+the same for the canvas and PDF paths, with the canvas backed by FFmpeg. `npm run test:shrink-ui`
+runs the actual interface module against a small DOM, so the queue, states and download list are
+exercised without a browser. `npm run test:shrink-all` runs every suite that needs no browser. `npm run test:shrink-e2e` drives the built app in
+Chromium — or WebKit with `PLAYWRIGHT_BROWSER=webkit` — shrinking an image, text, JSON, a DOCX and an
+ODT, and inspecting each download for validity and content.
 
 ## Album artwork tool
 

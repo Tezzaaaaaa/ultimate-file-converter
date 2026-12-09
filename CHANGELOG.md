@@ -6,6 +6,56 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **Shrink tool.** A new section makes files smaller without changing what they are: images are
+  resampled and re-encoded, audio and video are re-encoded at a computed bitrate, PDFs have their
+  page images recompressed, Office packages are re-packed with writer previews removed, ZIPs are
+  re-deflated, and text is gzipped byte for byte (JSON minified first, with the parsed value proven
+  identical). Three strength presets scale with the input, and an optional target size is treated as
+  an upper bound that gets one more pass when a first encode overshoots.
+- A result is only offered when it is genuinely smaller: anything that grows, or saves under 5%, is
+  refused with the reason shown beside the file. Every rewritten package and every compressed text
+  file is read back and verified before it is offered, and a file type that cannot be handled is
+  explained instead of failing.
+- Video shrinking caps the *long* edge, so a rotated phone clip is capped as portrait rather than
+  being blown up to a landscape width. Rotation metadata is applied by the scaler, so the output is
+  upright and carries no stale rotation tag.
+- `npm run test:shrink` covers format detection, the size maths, presets, FFmpeg argument builders,
+  the PDF image decoder, the JSON minifier and the Office/Zip/ODF repacker in plain Node, with no
+  browser and no FFmpeg download; `npm run test:shrink-media` runs the media argument builders
+  against the bundled WebAssembly FFmpeg in Node and reopens every result; `npm run test:shrink-ui`
+  runs the interface module against a DOM shim; `npm run test:shrink-e2e` shrinks real files in the
+  built app and inspects the downloads. A new `fflate` dependency provides deterministic gzip and
+  the PDF image inflater.
+- PDF shrinking reads the form PDFs actually store page images in: raw pixels deflated with Flate
+  (zlib-wrapped or raw deflate, RGB, grey or CMYK), not just embedded JPEGs. Images that use a
+  predictor, a mask, an indexed colour space or 16-bit samples are left alone and counted.
+- A file whose bytes do not match its name — a `.pdf` that is not a PDF, a `.docx` that is not a Zip
+  package, a truncated archive — is refused with a sentence rather than a parser error. An ODF
+  package whose `mimetype` entry is not first and stored is rejected by byte-level verification.
+- A photo saved as PNG is offered as a smaller JPEG (and told so) once the lossless pass gains
+  little; screenshots and line art stay lossless. A video that already runs under 240 kbps, or an
+  audio file under 112 kbps, is left alone rather than encoded a second time for a few percent.
+- Fixed: the FFmpeg jobs were given a fixed `input`/`output.mp4` while the orchestrator wrote and
+  read a unique name per job, so every video, audio and GIF shrink failed on a real worker. The
+  argument builders now take the paths, and `npm run test:shrink-engine` runs the orchestrator
+  against the bundled encoder so the join between the two halves is covered.
+- Fixed: a shrunken MP3 was paired with the AAC encoder and written into an M4A, which MP4 cannot
+  hold. The encoder is now chosen from the output container, so an MP3 stays an MP3.
+- Fixed: an animated GIF rebuilt at its original size could come out larger, because a re-encode
+  adds a palette. GIF shrinking now applies the preset's scale.
+- Fixed: a PNG photograph asked for at a specific target used to come back as a PNG that was well
+  over that target, because the JPEG fallback only triggered below a 15% gain. A missed target now
+  triggers it too, so a 45 KB request on a 211 KB photo lands at 40 KB instead of 86 KB. The
+  decision is extracted as `planPngFallback` and unit-tested, including the case where a screenshot
+  stays lossless.
+- Fixed: an image row read "1400 x 1000 (was 0 x 0)". The original dimensions were read from the
+  bitmap after it had been closed, and a closed `ImageBitmap` reports nothing. A browser was the only
+  place this showed, so the canvas stand-in used by the tests now closes the same way.
+- Fixed: a size target on a large photo could not be reached. The quality walk stopped at a third of
+  the original resolution, which is still 467 px on a 1400 px image, and the result sat at 78 KB
+  against a 45 KB target. The floor is now the short edge in pixels (240), with a final halving when
+  a target is still missed and a smaller picture is the better answer.
+
 - Searching an artist, a song title, or both now **browses** rather than matching: an artist alone
   lists every album that artist has, including compilations and releases with unrelated names. Uses
   Deezer's artist catalogue, MusicBrainz releases and Apple's album catalogue. Browsing keeps only

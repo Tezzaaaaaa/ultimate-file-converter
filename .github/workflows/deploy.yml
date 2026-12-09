@@ -42,6 +42,33 @@ jobs:
       # deployment itself is limited to main by environment protection rules.
       - name: Verify offline conversions
         run: npm run test:offline
+      - name: Verify shrink rules and package repacking
+        run: npm run test:shrink
+      - name: Verify the shrink interface wiring
+        run: npm run test:shrink-ui
+      - name: Verify shrinking media with the bundled FFmpeg
+        run: npm run test:shrink-media
+      - name: Verify shrinking images through a canvas
+        run: npm run test:shrink-image
+      - name: Verify shrinking PDFs
+        run: npm run test:shrink-pdf
+      - name: Verify the shrink orchestrator against a real encoder
+        run: npm run test:shrink-engine
+      - name: Verify shrinking in a browser
+        run: npm run test:shrink-e2e
+      # The browser test is the only suite that can fail in a way the log does
+      # not explain (a stalled download, a canvas the browser refuses). Keep the
+      # screenshot and page dump it writes, whatever the outcome.
+      - name: Keep the browser test's evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shrink-e2e-evidence
+          path: |
+            tests/downloads-shrink/failure.*
+            tests/downloads-shrink/*.log
+          if-no-files-found: ignore
+          retention-days: 5
       - name: Verify album artwork lookups
         run: npm run test:artwork-units
       - name: Verify album artwork embedding
