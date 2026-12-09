@@ -239,3 +239,27 @@ section[hidden]{display:none!important}
 @media(max-width:760px){.tool-card-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-card:last-child{grid-column:1/-1}.tool-card{min-height:205px}}
 @media(max-width:480px){.tool-library-heading h2{font-size:18px}.tool-card-grid{grid-template-columns:1fr;gap:9px}.tool-card:last-child{grid-column:auto}.tool-card{min-height:0;padding:14px}.tool-card-icon{width:34px;height:34px;margin-bottom:10px}.tool-card-description{min-height:0}.tool-card-meta{margin:10px 0 12px}.tool-library-heading p{max-width:270px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.tool-card,.tool-card-action svg{transition:none}.tool-card:hover{transform:none}}
+
+
+/* Reactive tool cards: pointer-following light, restrained 3D tilt and signature marks. */
+.tool-card-grid{perspective:1100px}
+.tool-card[data-reactive-card]{--spot-x:50%;--spot-y:50%;--card-rx:0deg;--card-ry:0deg;isolation:isolate;overflow:hidden;transform:perspective(900px) rotateX(var(--card-rx)) rotateY(var(--card-ry)) translateY(0);transform-style:preserve-3d;transition:transform .22s cubic-bezier(.2,.75,.25,1),border-color .2s ease,box-shadow .2s ease}
+.tool-card[data-reactive-card]::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:0;background:radial-gradient(260px circle at var(--spot-x) var(--spot-y),rgba(99,102,241,.105),transparent 68%);transition:opacity .2s ease}
+.tool-card[data-reactive-card]::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:0;background:linear-gradient(135deg,rgba(255,255,255,.52),transparent 42%);transition:opacity .2s ease}
+.tool-card[data-reactive-card].is-pointed::before,.tool-card[data-reactive-card].is-pointed::after{opacity:1}
+.tool-card[data-reactive-card]:hover{transform:perspective(900px) rotateX(var(--card-rx)) rotateY(var(--card-ry)) translateY(-3px);border-color:#a1a1aa;box-shadow:0 14px 30px rgba(0,0,0,.085),0 2px 6px rgba(0,0,0,.04)}
+.tool-card[data-reactive-card].is-pressed{transform:perspective(900px) rotateX(var(--card-rx)) rotateY(var(--card-ry)) scale(.985)}
+.tool-card-icon{position:relative;width:48px;height:48px;margin-bottom:14px;border-radius:13px;background:linear-gradient(145deg,#fff,#f1f1f4);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 4px 12px rgba(0,0,0,.055);overflow:hidden}
+.tool-mark-svg{width:28px;height:28px;overflow:visible}
+.mark-convert .orbit-a{transform-origin:24px 24px;animation:convert-orbit 4s linear infinite}
+.mark-convert .orbit-b{transform-origin:24px 24px;animation:convert-orbit 4s linear infinite reverse}
+.mark-shrink .shrink-arrows{transform-origin:24px 24px;animation:shrink-pulse 2.4s ease-in-out infinite}
+.mark-shrink .shrink-frame{animation:frame-breathe 2.4s ease-in-out infinite}
+.mark-artwork .record-disc{transform-origin:24px 24px;animation:record-spin 7s linear infinite}
+@keyframes convert-orbit{to{transform:rotate(360deg)}}
+@keyframes shrink-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.78);opacity:.68}}
+@keyframes frame-breathe{0%,100%{opacity:1}50%{opacity:.52}}
+@keyframes record-spin{to{transform:rotate(360deg)}}
+.tool-card:hover .tool-card-icon{border-color:#c4c4ce;box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 7px 18px rgba(0,0,0,.09)}
+@media(max-width:760px){.tool-card[data-reactive-card]{transform:none}.tool-card[data-reactive-card].is-pointed{box-shadow:0 7px 20px rgba(0,0,0,.075)}}
+@media(prefers-reduced-motion:reduce){.tool-card[data-reactive-card],.tool-card-icon svg,.tool-card-icon svg *{animation:none!important;transition:none!important}.tool-card[data-reactive-card]:hover,.tool-card[data-reactive-card].is-pressed{transform:none}}
