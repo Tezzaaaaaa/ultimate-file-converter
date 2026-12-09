@@ -130,6 +130,10 @@ check(Boolean(fullResult.blob), 'a large JPEG goes through the whole pipeline' +
 check(fullResult.blob.size < bigPhoto.file.size, 'the pipeline result is smaller (' + bigPhoto.file.size + ' to ' + fullResult.blob?.size + ' bytes)');
 check(fullResult.name === 'photo.jpg', 'the download keeps a name that matches its format, got ' + fullResult.name);
 check(/JPEG|PNG|WebP/.test(fullResult.method || ''), 'the result says how it was encoded: ' + fullResult.method);
+// The note must name the real source size. It said "was 0 x 0" in Chromium, where
+// a closed ImageBitmap reports nothing; the shim now closes the same way.
+check(!/\(was 0 x 0\)/.test(fullResult.note || ''), 'the note never claims the source was 0 x 0: ' + fullResult.note);
+check(/was 1600 x 1200/.test(fullResult.note || ''), 'the note names the true original size: ' + fullResult.note);
 check(fullResult.outcome?.shrunk === true && fullResult.outcome.ratio > 0.05, 'the saving passes the 5% gate (' + Math.round((fullResult.outcome?.ratio || 0) * 100) + '%)');
 
 // A PNG photograph is the awkward case. When the lossless pass gains little, the

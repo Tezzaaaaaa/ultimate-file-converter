@@ -162,7 +162,15 @@ export function installCanvasShim() {
     // smaller decode.
     const resizeWidth = options?.resizeWidth;
     const scale = resizeWidth ? resizeWidth / width : 1;
-    return { width: Math.round(width * scale), height: Math.round(height * scale), encoded: bytes, close() {} };
+    const bitmap = {
+      width: Math.round(width * scale),
+      height: Math.round(height * scale),
+      encoded: bytes,
+      // A browser's ImageBitmap reports 0x0 once closed, and reading it after
+      // close is a real bug that Node's usual stand-ins hide. Behave the same.
+      close() { this.width = 0; this.height = 0; this.closed = true; }
+    };
+    return bitmap;
   };
 
   return { ffmpeg, Canvas };

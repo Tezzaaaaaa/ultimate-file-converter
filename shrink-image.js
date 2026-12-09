@@ -128,14 +128,22 @@ export async function shrinkImage(file, target, options = {}) {
   let quality = Number(target.quality) || 0.78;
   const floor = Number(target.minQuality) || 0.55;
   let scale = Number(target.scale) || 1;
-  // Never shrink past a third of the original: at that point the picture is gone,
-  // and a target that would need it is unreachable rather than worth chasing.
-  const MIN_SCALE = 0.33;
+  // A floor on the *short edge in pixels*, not on a fraction of the original. A
+  // phone photo is 4000 px wide, and keeping a third of that is still 1300 px;
+  // stopping there left a 45 KB target unreachable on a 1400 px image in a real
+  // browser (it landed at 78 KB). Below this size a picture stops being usable,
+  // which is the honest place to stop trying.
+  const MIN_SHORT_EDGE = 240;
+  const minScale = Math.min(1, MIN_SHORT_EDGE / Math.max(1, Math.min(width, height)));
   let best = null;
   let width2 = Math.max(1, Math.round(width * scale));
   let height2 = Math.max(1, Math.round(height * scale));
 
-  for (let attempt = 0; attempt < 6; attempt++) {
+  // Six passes: three quality steps, then three that give up resolution. When a
+  // target is set and still missed, an eighth attempt halves the pixels directly,
+  // because a JPEG's size tracks its pixel count far more reliably than it tracks
+  // the quality setting.
+  for (let attempt = 0; attempt < 8; attempt++) {
     onStatus('Re-encoding at ' + width2 + ' x ' + height2 +
       (lossless ? ' (lossless)' : ', quality ' + Math.round(quality * 100) + '%') + '…');
     const canvas = drawScaled(bitmap, width2, height2, flattenWhite);
@@ -146,10 +154,18 @@ export async function shrinkImage(file, target, options = {}) {
     // A lossy encode uses the quality range first; only then does it give up
     // resolution. A lossless one has nothing but resolution to give.
     if (!lossless && quality > floor + 0.02) quality = Math.max(floor, quality - 0.12);
-    else if (scale > MIN_SCALE) {
-      scale = Math.max(MIN_SCALE, scale * 0.8);
+    else if (scale > minScale + 0.01) {
+      scale = Math.max(minScale, scale * 0.8);
       width2 = Math.max(1, Math.round(width * scale));
       height2 = Math.max(1, Math.round(height * scale));
+    } else if (options.targetBytes && attempt < 7) {
+      // At the floor with a target still missed, halve the pixels once more: the
+      // user asked for a size, and a smaller picture is a better answer than an
+      // apology. The 240 px short edge is the only hard stop.
+      scale = scale * 0.5;
+      width2 = Math.max(1, Math.round(width * scale));
+      height2 = Math.max(1, Math.round(height * scale));
+      if (Math.min(width2, height2) < MIN_SHORT_EDGE * 0.5) break;
     } else break;
   }
   bitmap.close?.();

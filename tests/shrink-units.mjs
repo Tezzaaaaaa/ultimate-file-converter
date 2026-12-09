@@ -254,6 +254,13 @@ const mp3Target = audioTarget({ srcBitrate: 320, durationSeconds: 60, preset: 's
 check(mp3Target.codec === 'libmp3lame', 'a shrunken MP3 is re-encoded as MP3, not as AAC in an MP4');
 const m4aTarget = audioTarget({ srcBitrate: 320, durationSeconds: 60, preset: 'strong', lossless: false, codec: 'mp3', extension: 'm4a' });
 check(m4aTarget.codec === 'aac', 'an M4A output asks for AAC, whatever the source was');
+// A 45 KB target on a 1400x1000 photo could not be reached in Chromium, because
+// the walk stopped at a third of the original (467 px) and the bytes stayed at
+// 78 KB. The floor is now the short edge in pixels.
+check(imageTarget({ width: 1400, height: 1000, preset: 'light' }).width === 1400,
+  'a light preset leaves a 1400 px image at full size before any target is set');
+check(imageTarget({ width: 4000, height: 3000, preset: 'balanced' }).width === 1600,
+  'a phone photo is still capped by the preset');
 check(videoContainerFor('webm') === 'mp4', 'a WebM is written as MP4, because WebM cannot hold H.264');
 check(videoContainerFor('avi') === 'mp4', 'an AVI becomes an MP4, which is smaller and seeks reliably');
 check(videoContainerFor('mov') === 'mp4', 'a MOV becomes an MP4');

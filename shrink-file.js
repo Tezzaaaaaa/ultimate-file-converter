@@ -59,12 +59,13 @@ async function shrinkImageFile(file, context) {
   // HEIC, AVIF and TIFF may need the FFmpeg decoder; everything else is decoded
   // by the browser directly.
   const bitmap = await decodeForShrink(file);
-  const target = imageTarget({
-    width: bitmap.width,
-    height: bitmap.height,
-    preset,
-    targetBytes
-  });
+  // Read the dimensions before closing the bitmap: a closed ImageBitmap reports
+  // 0x0, which is how the row came to say "1400 x 1000 (was 0 x 0)" in the
+  // browser while the Node harness (where close is a no-op that keeps its
+  // fields) never showed it.
+  const sourceWidth = bitmap.width;
+  const sourceHeight = bitmap.height;
+  const target = imageTarget({ width: sourceWidth, height: sourceHeight, preset, targetBytes });
   bitmap.close?.();
   const extension = extensionOf(file.name);
   // PNG stays PNG (lossless) so screenshots and transparent art keep their
@@ -87,7 +88,7 @@ async function shrinkImageFile(file, context) {
       ? 'canvas, lossless PNG'
       : 'canvas, ' + (result.mime === 'image/webp' ? 'WebP' : 'JPEG') + ' quality ' + Math.round(result.quality * 100) + '%',
     note: result.width + ' x ' + result.height +
-      (result.width !== bitmap.width || result.height !== bitmap.height ? ' (was ' + bitmap.width + ' x ' + bitmap.height + ')' : '') +
+      (result.width !== sourceWidth || result.height !== sourceHeight ? ' (was ' + sourceWidth + ' x ' + sourceHeight + ')' : '') +
       (context.imageFallback ? '. ' + context.imageFallback : ''),
     lossy: result.mime !== 'image/png',
     details: result

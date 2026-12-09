@@ -48,6 +48,13 @@ All notable changes to this project are documented here.
   triggers it too, so a 45 KB request on a 211 KB photo lands at 40 KB instead of 86 KB. The
   decision is extracted as `planPngFallback` and unit-tested, including the case where a screenshot
   stays lossless.
+- Fixed: an image row read "1400 x 1000 (was 0 x 0)". The original dimensions were read from the
+  bitmap after it had been closed, and a closed `ImageBitmap` reports nothing. A browser was the only
+  place this showed, so the canvas stand-in used by the tests now closes the same way.
+- Fixed: a size target on a large photo could not be reached. The quality walk stopped at a third of
+  the original resolution, which is still 467 px on a 1400 px image, and the result sat at 78 KB
+  against a 45 KB target. The floor is now the short edge in pixels (240), with a final halving when
+  a target is still missed and a smaller picture is the better answer.
 
 - Searching an artist, a song title, or both now **browses** rather than matching: an artist alone
   lists every album that artist has, including compilations and releases with unrelated names. Uses
