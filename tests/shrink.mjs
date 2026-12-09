@@ -62,7 +62,15 @@ const failures=[];
 const started=Date.now();
 const transcript=[];
 const log=line=>{console.log(line);transcript.push(line);};
-const note=(ok,message)=>{if(!ok)failures.push(message);log((ok?'PASS: ':'FAIL: ')+message+'  ['+((Date.now()-started)/1000).toFixed(1)+'s]');};
+const note=(ok,message)=>{
+  if(!ok){
+    failures.push(message);
+    // The first failure is the one worth reading in a CI log: everything after it
+    // is often a consequence. Say plainly what was expected.
+    if(failures.length===1)console.error('\nFIRST FAILURE: '+message+'\n');
+  }
+  log((ok?'PASS: ':'FAIL: ')+message+'  ['+((Date.now()-started)/1000).toFixed(1)+'s]');
+};
 // Each phase announces itself. Without this a stall and a hard failure look the
 // same in CI, where the only evidence is the console.
 const step=name=>log('\n--- '+name+' ---');
