@@ -126,7 +126,12 @@ export async function shrinkImage(file, target, options = {}) {
   const flattenWhite = mime === 'image/jpeg';
 
   let quality = Number(target.quality) || 0.78;
-  const floor = Number(target.minQuality) || 0.55;
+  // The preset's floor is where quality stops for a *preset-shaped* result. When
+  // the user names a size, the size wins: a 45 KB photograph cannot be made at
+  // 90% quality, and pretending otherwise is what produced a 78 KB "45 KB" file.
+  // A real floor remains, because below it the picture is not worth having.
+  const presetFloor = Number(target.minQuality) || 0.55;
+  const floor = options.targetBytes ? Math.min(presetFloor, 0.3) : presetFloor;
   let scale = Number(target.scale) || 1;
   // A floor on the *short edge in pixels*, not on a fraction of the original. A
   // phone photo is 4000 px wide, and keeping a third of that is still 1300 px;
@@ -139,11 +144,9 @@ export async function shrinkImage(file, target, options = {}) {
   let width2 = Math.max(1, Math.round(width * scale));
   let height2 = Math.max(1, Math.round(height * scale));
 
-  // Six passes: three quality steps, then three that give up resolution. When a
-  // target is set and still missed, an eighth attempt halves the pixels directly,
-  // because a JPEG's size tracks its pixel count far more reliably than it tracks
-  // the quality setting.
-  for (let attempt = 0; attempt < 8; attempt++) {
+  // Eight passes: quality down to the floor, then resolution down to the
+  // minimum, and one direct halving if a target is still missed.
+  for (let attempt = 0; attempt < 10; attempt++) {
     onStatus('Re-encoding at ' + width2 + ' x ' + height2 +
       (lossless ? ' (lossless)' : ', quality ' + Math.round(quality * 100) + '%') + '…');
     const canvas = drawScaled(bitmap, width2, height2, flattenWhite);
@@ -155,13 +158,13 @@ export async function shrinkImage(file, target, options = {}) {
     // resolution. A lossless one has nothing but resolution to give.
     if (!lossless && quality > floor + 0.02) quality = Math.max(floor, quality - 0.12);
     else if (scale > minScale + 0.01) {
-      scale = Math.max(minScale, scale * 0.8);
+      scale = Math.max(minScale, scale * 0.75);
       width2 = Math.max(1, Math.round(width * scale));
       height2 = Math.max(1, Math.round(height * scale));
-    } else if (options.targetBytes && attempt < 7) {
-      // At the floor with a target still missed, halve the pixels once more: the
-      // user asked for a size, and a smaller picture is a better answer than an
-      // apology. The 240 px short edge is the only hard stop.
+    } else if (options.targetBytes && attempt < 9) {
+      // At the floor with a target still missed, halve the pixels: the user asked
+      // for a size, and a smaller picture is a better answer than an apology. The
+      // 240 px short edge is the only hard stop.
       scale = scale * 0.5;
       width2 = Math.max(1, Math.round(width * scale));
       height2 = Math.max(1, Math.round(height * scale));

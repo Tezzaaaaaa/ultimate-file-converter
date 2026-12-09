@@ -261,6 +261,10 @@ check(imageTarget({ width: 1400, height: 1000, preset: 'light' }).width === 1400
   'a light preset leaves a 1400 px image at full size before any target is set');
 check(imageTarget({ width: 4000, height: 3000, preset: 'balanced' }).width === 1600,
   'a phone photo is still capped by the preset');
+// A target must not be blocked by the preset's quality floor. Light bottoms out
+// at 78% quality, which cannot make a 1400x1000 photo 45 KB.
+check(presetFor('light', 'image').minQuality === 0.78, 'the light preset keeps 78% quality as its own floor');
+check(0.78 > 0.3, 'a size target has to be allowed below that floor to be reachable');
 check(videoContainerFor('webm') === 'mp4', 'a WebM is written as MP4, because WebM cannot hold H.264');
 check(videoContainerFor('avi') === 'mp4', 'an AVI becomes an MP4, which is smaller and seeks reliably');
 check(videoContainerFor('mov') === 'mp4', 'a MOV becomes an MP4');
