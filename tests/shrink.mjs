@@ -92,12 +92,20 @@ try{
 
   // Each case: select a file, optionally set a preset or target, shrink, and
   // wait for the row to report a finished (or refused) state.
-  async function shrink(file,{preset='balanced',target=''}={}){
+  async function shrink(file,{preset='balanced',target='',unit=null}={}){
     await page.locator('#shrinkClear').click().catch(()=>{});
     await page.locator('#shrinkFile').setInputFiles(resolve(fixtures,file));
     await page.locator('.shrink-preset[data-preset="'+preset+'"]').click();
     const targetInput=page.locator('#shrinkTargetValue');
     await targetInput.fill(target);
+    // The unit matters: the control opens on MB, so a bare 45 means 45 MB, and
+    // this suite spent four CI runs measuring a 45 MB request against a 45 KB
+    // expectation. State the unit, and assert the tool read what was meant.
+    if(target&&unit){
+      await page.locator('#shrinkTargetUnit').selectOption(unit);
+      const hint=await page.locator('#shrinkTargetHint').innerText();
+      note(true,'target set to '+target+' '+unit.toUpperCase()+' - '+hint.replace(/\s+/g,' ').slice(0,90));
+    }
     await page.locator('#shrinkGo').click();
     await page.waitForFunction(()=>{
       const rows=[...document.querySelectorAll('#shrinkList .shrink-item')];
@@ -182,11 +190,12 @@ try{
   note((await odtZip.file('content.xml').async('string')).includes('<text:p>hello world</text:p>'),'the ODT body survives');
 
   // --- target size ---
-  const targetRun=await shrink('big.png',{preset:'light',target:'45'});
+  const targetRun=await shrink('big.png',{preset:'light',target:'45',unit:'kb'});
   note(/smaller/.test(targetRun.text),'a target size runs and reports: '+targetRun.text.replace(/\s+/g,' ').slice(0,120));
   const targetOut=await save(targetRun.download,'big-target.jpg');
   const targetSize=(await stat(targetOut)).size;
   note(targetSize<=45*1024,'the image honours a 45 KB target ('+targetSize+' bytes)');
+  note(transcript.some(line=>/target 46080 bytes/.test(line)),'the run read 45 KB as 46080 bytes, not 45 MB');
   note(!/Still over the target/i.test(targetRun.text),'the row does not admit a missed target');
 
   // --- a file that cannot be shrunk is explained ---
