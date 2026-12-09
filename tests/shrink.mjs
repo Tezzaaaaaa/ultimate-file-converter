@@ -164,6 +164,7 @@ try{
   const targetOut=await save(targetRun.download,'big-target.jpg');
   const targetSize=(await stat(targetOut)).size;
   note(targetSize<=45*1024,'the image honours a 45 KB target ('+targetSize+' bytes)');
+  note(!/Still over the target/i.test(targetRun.text),'the row does not admit a missed target');
 
   // --- a file that cannot be shrunk is explained ---
   await writeFile(resolve(fixtures,'tiny.txt'),'too small to gain');

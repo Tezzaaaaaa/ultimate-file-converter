@@ -43,6 +43,11 @@ All notable changes to this project are documented here.
   hold. The encoder is now chosen from the output container, so an MP3 stays an MP3.
 - Fixed: an animated GIF rebuilt at its original size could come out larger, because a re-encode
   adds a palette. GIF shrinking now applies the preset's scale.
+- Fixed: a PNG photograph asked for at a specific target used to come back as a PNG that was well
+  over that target, because the JPEG fallback only triggered below a 15% gain. A missed target now
+  triggers it too, so a 45 KB request on a 211 KB photo lands at 40 KB instead of 86 KB. The
+  decision is extracted as `planPngFallback` and unit-tested, including the case where a screenshot
+  stays lossless.
 
 - Searching an artist, a song title, or both now **browses** rather than matching: an artist alone
   lists every album that artist has, including compilations and releases with unrelated names. Uses

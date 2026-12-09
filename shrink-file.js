@@ -22,6 +22,36 @@ function report(onStatus, message) {
 
 /* ------------------------------------------------------------------ images */
 
+// Whether a PNG should be retried as a JPEG.
+//
+// A PNG is kept lossless by default, because a screenshot or line art would be
+// ruined by JPEG. A photograph saved as PNG is different: at the same
+// dimensions a JPEG is several times smaller, so keeping it lossless is
+// preserving a format nobody chose on purpose.
+//
+// The condition matters, and getting it wrong is easy:
+//  * the lossless pass gained little (under 15%): try JPEG, because the source
+//    was probably never a lossless image to begin with;
+//  * the lossless pass missed a target the user asked for: always try JPEG,
+//    because "a bit smaller" is not what they asked for;
+//  * otherwise keep the PNG. A screenshot that shrank 40% losslessly must not be
+//    flattened to a lossy format for nothing.
+//
+// Extracted from shrinkImageFile so this decision can be tested without a
+// canvas; `run` is the image reducer, called with `{ mime }`.
+export async function planPngFallback({ file, targetBytes = null, keepLossless = true, run }) {
+  let result = await run({ mime: keepLossless ? 'image/png' : 'image/jpeg' });
+  if (!keepLossless) return { result, fellBack: false };
+  const missedTarget = Boolean(targetBytes) && (!result.blob || result.blob.size > Number(targetBytes));
+  const gainedLittle = !result.blob || result.blob.size > file.size * 0.85;
+  if (!gainedLittle && !missedTarget) return { result, fellBack: false };
+  const lossy = await run({ mime: 'image/jpeg' });
+  if (lossy.blob && (!result.blob || lossy.blob.size < result.blob.size)) {
+    return { result: lossy, fellBack: true };
+  }
+  return { result, fellBack: false };
+}
+
 async function shrinkImageFile(file, context) {
   const { preset, targetBytes, onStatus } = context;
   const { shrinkImage, decodeForShrink } = await import('./shrink-image.js');
@@ -41,19 +71,13 @@ async function shrinkImageFile(file, context) {
   // sharp edges; everything else becomes a JPEG, which is what makes a
   // photograph genuinely smaller. A browser without a JPEG writer gets WebP.
   const keepPng = extension === 'png' || extension === 'gif';
-  let mime = keepPng ? 'image/png' : 'image/jpeg';
-  let result = await shrinkImage(file, target, { mime, targetBytes, onStatus });
-  // A PNG is kept lossless by default, because a screenshot or line art would be
-  // ruined by JPEG. A photograph saved as PNG, though, shrinks far more as JPEG,
-  // so when the lossless pass gains little the lossy one is offered instead.
-  if (keepPng && (!result.blob || (result.blob.size > file.size * 0.85))) {
-    const lossy = await shrinkImage(file, target, { mime: 'image/jpeg', targetBytes, onStatus });
-    if (lossy.blob && (!result.blob || lossy.blob.size < result.blob.size)) {
-      result = lossy;
-      mime = 'image/jpeg';
-      context.imageFallback = 'This photograph was saved as PNG; a JPEG at the same size is far smaller.';
-    }
-  }
+  const { result, fellBack } = await planPngFallback({
+    file,
+    targetBytes,
+    keepLossless: keepPng,
+    run: options => shrinkImage(file, target, { ...options, targetBytes, onStatus })
+  });
+  if (fellBack) context.imageFallback = 'This photograph was saved as PNG; a JPEG at the same size is far smaller.';
   if (!result.blob) return { blob: null, reason: result.reason };
   return {
     blob: result.blob,

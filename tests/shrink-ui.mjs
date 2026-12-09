@@ -239,6 +239,12 @@ check(summary.hidden === false, 'the summary becomes visible after a run');
 check(go.disabled === false, 'the run button is re-enabled afterwards, so a second batch can start');
 check(/blob:shrink-\d+/.test(list.innerHTML), 'the download anchor points at an object URL');
 
+// The e2e suite greps the rendered row for these substrings. If the wording
+// changes, that suite fails in a browser only; this catches it here instead.
+check(/smaller/.test(okRows[0]?.textContent || ''), 'the success row contains "smaller", which the browser suite looks for');
+check(/kept as it was/i.test(list.querySelectorAll('.shrink-state-warn')[0]?.textContent || ''),
+  'a refused row reads "Kept as it was: …"');
+
 // A second batch replaces the first rather than piling up.
 input.onchange({ target: { files: [textFile] } });
 await go.onclick();
