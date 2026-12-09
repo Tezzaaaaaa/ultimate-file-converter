@@ -81,7 +81,13 @@ try{
   context=await browser.newContext({...(process.env.PLAYWRIGHT_BROWSER==='webkit'?devices['iPhone 13']:{}),acceptDownloads:true});
   page=await context.newPage();
   page.on('pageerror',error=>{errors.push(error.message);log('PAGE ERROR: '+error.message);});
-  page.on('console',message=>{if(message.type()==='error')log('CONSOLE ERROR: '+message.text());});
+  page.on('console',message=>{
+    const type=message.type();
+    if(type==='error')log('CONSOLE ERROR: '+message.text());
+    // The shrink tool traces each attempt it makes; that trace is the only way
+    // to explain a size that does not match what was asked for.
+    else if(/^\[shrink\]/.test(message.text()))log('TRACE: '+message.text());
+  });
   page.on('requestfailed',request=>log('REQUEST FAILED: '+request.url()+' '+(request.failure()?.errorText||'')));
 
   // Each case: select a file, optionally set a preset or target, shrink, and

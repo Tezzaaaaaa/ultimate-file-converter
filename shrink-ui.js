@@ -266,6 +266,10 @@ async function run() {
         onStatus: message => {
           if (message === entry.message) return;
           entry.message = message;
+          // Every step of a long encode, on the console: a bug report about "it
+          // says 45 KB but I got 78 KB" is unanswerable without the sequence of
+          // attempts that produced it.
+          console.debug('[shrink] ' + entry.file.name + ': ' + message);
           updateStatus(entry);
         }
       });
