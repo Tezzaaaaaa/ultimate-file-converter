@@ -84,12 +84,13 @@ further: it runs the real argument builders against the bundled WebAssembly FFmp
 a generated video, WAV, MP3, PNG and GIF, then reopening each result to confirm the stream survived.
 `npm run test:shrink-engine` runs the whole orchestrator against that same encoder, so the dispatch,
 probing, naming and 5% gate are covered end to end rather than layer by layer — the join between two
-correct halves is where the bugs were. `npm run test:shrink-image` and `npm run test:shrink-pdf` do
-the same for the canvas and PDF paths, with the canvas backed by FFmpeg. `npm run test:shrink-ui`
+correct halves is where the bugs were. `npm run test:shrink-image` and `npm run test:shrink-pdf`
+do the same for the canvas and PDF paths, with the canvas backed by FFmpeg. `npm run test:shrink-ui`
 runs the actual interface module against a small DOM, so the queue, states and download list are
-exercised without a browser. `npm run test:shrink-all` runs every suite that needs no browser. `npm run test:shrink-e2e` drives the built app in
-Chromium — or WebKit with `PLAYWRIGHT_BROWSER=webkit` — shrinking an image, text, JSON, a DOCX and an
-ODT, and inspecting each download for validity and content.
+exercised without a browser. `npm run test:shrink-all` runs every suite that needs no browser.
+`npm run test:shrink-e2e` drives the built app in Chromium — or WebKit with
+`PLAYWRIGHT_BROWSER=webkit` — shrinking an image, text, JSON, a DOCX and an ODT, and inspecting each
+download for validity and content.
 
 ## Album artwork tool
 
@@ -110,8 +111,8 @@ download.
    you correct them and search again — so a file with no tags, a typo or an awkward title can still
    be matched by typing what the track actually is.
    Typing into those fields **browses** instead of matching: an artist on its own lists every album
-   that artist has (Deezer's artist catalogue, MusicBrainz releases and Apple's album catalogue),
-   a song title lists the releases containing it, and both can be combined. Browsing filters by
+   that artist has (Deezer's artist catalogue, MusicBrainz releases and Apple's album catalogue), a
+   song title lists the releases containing it, and both can be combined. Browsing filters by
    *relevance* — results must be by that artist — so the list is a discography, not noise, and
    nothing is preselected.
 5. Still nothing? Paste an **Apple Music link** (the same idea as the
@@ -160,9 +161,14 @@ public catalogues whose terms apply.
 | `src/shrink/` | file shrinking |
 | `src/artwork/` | album artwork finder |
 | `src/shared/` | the one FFmpeg engine all tools share |
-| `skills/` | step-by-step descriptions of each tool for agents |
+| `skills/` | step-by-step descriptions of each tool for agents, including `image-combine` and `image-video-layer-separation` |
 | `tests/` | Node suites, the Playwright browser suites, and `support/` harnesses |
 | `index.html`, `styles.css`, `sw.js`, `build.mjs` | the page, its styles, the offline service worker and the esbuild bundler |
+
+## Agent skills
+
+- [Combine images into an animation](skills/image-combine/SKILL.md) — combine mixed image formats and sizes into GIF, APNG, WebP, MP4 or WebM.
+- [Separate an image or video into editable layers](skills/image-video-layer-separation/SKILL.md) — identify elements, create transparent layer assets, reconstruct the background and verify a layered reconstruction. This is an agent workflow, not an in-app segmentation feature.
 
 ## Important format limitations
 
