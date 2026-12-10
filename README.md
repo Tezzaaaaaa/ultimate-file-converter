@@ -24,9 +24,27 @@ Convert batches of media, images, documents, spreadsheets and presentations dire
 - ZIP packaging, progress reporting, and individual or batch downloads
 - Album artwork finder: reads an audio file's tags, looks up the matching release cover, and
   embeds it with the metadata intact
-- Shrink tool: three strength presets and an optional target size, with byte-level verification before
-  every download
+- Combine tool: any number of images, in any mix of formats and sizes, built into an animated GIF,
+  APNG, WebP, MP4 or WebM
 - Responsive shadcn/ui-inspired interface with Lucide-style icons and reduced-motion support
+
+## Combine tool
+
+The combine section builds one animation from as many images as you add, however different they are.
+
+1. Add images (JPG, PNG, WebP, GIF, AVIF, HEIC, TIFF, BMP, SVG and more, mixed freely) by choosing or
+   dropping them. Reorder with the arrows, sort by name, reverse, or remove.
+2. Choose the output (GIF, APNG, animated WebP, MP4 or WebM), how long each image shows, an optional
+   width and height, how images fit (contain, cover, stretch), the background colour (or transparent
+   for GIF, APNG and WebP), the frame rate for video, and whether it loops.
+3. Build, preview and download. Every image is drawn onto a same-size frame first, so different
+   dimensions never matter; the bundled FFmpeg then stitches the frames with per-frame timing.
+
+Limits: 600 images and 900 million pixels per animation (frames × width × height). MP4 and WebM
+cannot carry transparency, so a transparent background is drawn black there. `npm run test:combine`
+builds every format with the real FFmpeg and reads the frame count and delays back;
+`npm run test:combine-e2e` does it through the built page with eight images in eight formats. The
+agent-facing description is in `skills/image-combine/SKILL.md`.
 
 ## Shrink tool
 
@@ -132,6 +150,19 @@ The artwork search is the only part that uses the network, and only the title/ar
 an Apple Music link you paste) is sent. If the services cannot be reached the tool says so instead of
 claiming nothing was found, and a pasted image URL still works offline. The search is powered by
 public catalogues whose terms apply.
+
+## Folder layout
+
+| Path | What lives there |
+| --- | --- |
+| `src/convert/` | the main converter (`app.js`) |
+| `src/combine/` | images to animation |
+| `src/shrink/` | file shrinking |
+| `src/artwork/` | album artwork finder |
+| `src/shared/` | the one FFmpeg engine all tools share |
+| `skills/` | step-by-step descriptions of each tool for agents |
+| `tests/` | Node suites, the Playwright browser suites, and `support/` harnesses |
+| `index.html`, `styles.css`, `sw.js`, `build.mjs` | the page, its styles, the offline service worker and the esbuild bundler |
 
 ## Important format limitations
 

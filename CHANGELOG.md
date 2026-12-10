@@ -6,6 +6,12 @@ All notable changes to this project are documented here.
 
 ### Added
 
+- **Combine tool.** Any number of images, in any mix of formats and sizes (including HEIC, AVIF and
+  TIFF), become one animated GIF, APNG, WebP, MP4 or WebM. Frames are normalised to a common size
+  (contain, cover or stretch, with a colour or transparent background), stitched through FFmpeg's
+  concat demuxer with per-frame timing, and the last frame's hold time is written into the file.
+  Includes `skills/image-combine/SKILL.md`, `npm run test:combine` and `npm run test:combine-e2e`.
+
 - **Shrink tool.** A new section makes files smaller without changing what they are: images are
   resampled and re-encoded, audio and video are re-encoded at a computed bitrate, PDFs have their
   page images recompressed, Office packages are re-packed with writer previews removed, ZIPs are
@@ -125,6 +131,9 @@ All notable changes to this project are documented here.
 
 ### Changed
 
+- Source reorganised into `src/convert`, `src/shrink`, `src/artwork`, `src/combine` and `src/shared`.
+  Shrink, Artwork and Combine now share one lazily loaded FFmpeg instance instead of each loading
+  its own 30 MB copy.
 - The UI fonts (DM Sans and Manrope) are self-hosted from the Fontsource packages and
   included in the offline cache. The Google Fonts import meant the site was not fully
   offline and the typography silently degraded without a connection.

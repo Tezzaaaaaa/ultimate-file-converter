@@ -48,6 +48,10 @@ jobs:
         run: npm run test:shrink-pdf
       - name: Verify the shrink orchestrator against a real encoder
         run: npm run test:shrink-engine
+      - name: Verify combining images into animations
+        run: npm run test:combine
+      - name: Verify combining in a browser
+        run: npm run test:combine-e2e
       - name: Verify shrinking in a browser
         id: browser-test
         run: npm run test:shrink-e2e

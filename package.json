@@ -15,7 +15,9 @@
     "test:shrink-e2e": "node tests/shrink.mjs",
     "test:artwork-units": "node tests/artwork-units.mjs",
     "test:artwork": "node tests/artwork.mjs",
-    "test:offline": "node tests/offline-conversion.mjs"
+    "test:offline": "node tests/offline-conversion.mjs",
+    "test:combine": "node tests/combine.mjs",
+    "test:combine-e2e": "node tests/combine-e2e.mjs"
   },
   "dependencies": {
     "@ffmpeg/core": "0.12.10",
