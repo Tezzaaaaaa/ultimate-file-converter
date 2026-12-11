@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
+<a class="skip-link" href="#converter">Skip to converter</a>
 <header class="site-header">
   <a class="brand" href="#" aria-label="Convert home">
     <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
@@ -35,43 +36,62 @@
       <div><span class="step-label">YOUR WORKSPACE</span><h2 id="toolLibraryTitle">Choose a tool</h2><p>Focused tools for everyday file work. Everything runs on your device.</p></div>
       <span class="tool-count">04 TOOLS</span>
     </div>
-    <div class="tool-card-grid">
-      <a class="tool-card" href="#converter" data-reactive-card data-card-tone="lavender">
-        <span class="tool-card-folder-tab" aria-hidden="true"></span><span class="tool-card-grain" aria-hidden="true"></span>
-        <span class="tool-card-icon" data-mark="convert" aria-hidden="true"><svg class="tool-mark-svg mark-convert" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path class="orbit orbit-a" d="M24 7a17 17 0 0 1 16.2 11.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="m34 18 6.5 1.3-1.4-6.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path class="orbit orbit-b" d="M24 41A17 17 0 0 1 7.8 29.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="m14 30-6.5-1.3 1.4 6.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="16" width="16" height="16" rx="4" fill="currentColor" opacity=".12"/><path d="M20 22h8M20 26h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
-        <span class="tool-card-top"><span class="tool-card-category">FILE CONVERSION</span><span class="tool-card-index">01</span></span>
-        <strong>Convert files</strong>
-        <span class="tool-card-description">Change images, audio, video and documents into the format you need.</span>
-        <span class="tool-card-meta"><span>Images</span><span>Audio</span><span>Video</span><span>Documents</span></span>
-        <span class="tool-card-action">Open converter <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span>
-      </a>
-      <a class="tool-card" href="#combine" data-reactive-card data-card-tone="sky">
-        <span class="tool-card-folder-tab" aria-hidden="true"></span><span class="tool-card-grain" aria-hidden="true"></span>
-        <span class="tool-card-icon" data-mark="combine" aria-hidden="true"><svg class="tool-mark-svg mark-combine" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="9" y="12" width="24" height="24" rx="5" stroke="currentColor" stroke-width="2.2" opacity=".45"/><rect x="15" y="9" width="24" height="24" rx="5" stroke="currentColor" stroke-width="2.2" opacity=".7"/><rect x="21" y="15" width="18" height="24" rx="5" fill="currentColor" opacity=".12" stroke="currentColor" stroke-width="2.2"/><path d="m27 31 4-5 3 3 3-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <span class="tool-card-top"><span class="tool-card-category">IMAGES TO ANIMATION</span><span class="tool-card-index">02</span></span>
-        <strong>Combine images</strong>
-        <span class="tool-card-description">Turn any number of images, in any format, into a GIF, WebP, APNG or video.</span>
-        <span class="tool-card-meta"><span>GIF</span><span>APNG</span><span>WebP</span><span>MP4</span><span>WebM</span></span>
-        <span class="tool-card-action">Open combine tool <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span>
-      </a>
-      <a class="tool-card" href="#shrink" data-reactive-card data-card-tone="mint">
-        <span class="tool-card-folder-tab" aria-hidden="true"></span><span class="tool-card-grain" aria-hidden="true"></span>
-        <span class="tool-card-icon" data-mark="shrink" aria-hidden="true"><svg class="tool-mark-svg mark-shrink" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path class="shrink-frame" d="M17 7H11a4 4 0 0 0-4 4v6m24-10h6a4 4 0 0 1 4 4v6M17 41h-6a4 4 0 0 1-4-4v-6m24 10h6a4 4 0 0 0 4-4v-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="shrink-arrows" d="m17 17 7 7-7 7m14-14-7 7 7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="3" fill="currentColor" opacity=".16"/></svg></span>
-        <span class="tool-card-top"><span class="tool-card-category">FILE OPTIMISATION</span><span class="tool-card-index">03</span></span>
-        <strong>Shrink files</strong>
-        <span class="tool-card-description">Reduce file sizes with format-aware compression and verified results.</span>
-        <span class="tool-card-meta"><span>Light</span><span>Balanced</span><span>Strong</span><span>Target size</span></span>
-        <span class="tool-card-action">Open shrink tool <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span>
-      </a>
-      <a class="tool-card" href="#artwork" data-reactive-card data-card-tone="peach">
-        <span class="tool-card-folder-tab" aria-hidden="true"></span><span class="tool-card-grain" aria-hidden="true"></span>
-        <span class="tool-card-icon" data-mark="artwork" aria-hidden="true"><svg class="tool-mark-svg mark-artwork" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="9" stroke="currentColor" stroke-width="2.2"/><circle class="record-disc" cx="24" cy="24" r="12" fill="currentColor" opacity=".12" stroke="currentColor" stroke-width="1.8"/><circle cx="24" cy="24" r="5" stroke="currentColor" stroke-width="1.8"/><circle cx="24" cy="24" r="1.5" fill="currentColor"/><path d="M33 15 15 33" stroke="currentColor" stroke-width="1.4" opacity=".35"/></svg></span>
-        <span class="tool-card-top"><span class="tool-card-category">AUDIO METADATA</span><span class="tool-card-index">04</span></span>
-        <strong>Album artwork</strong>
-        <span class="tool-card-description">Find matching cover art, update missing tags and embed artwork into audio.</span>
-        <span class="tool-card-meta"><span>Artwork search</span><span>Metadata</span><span>Embed &amp; verify</span></span>
-        <span class="tool-card-action">Open artwork tool <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span>
-      </a>
+    <div class="tool-carousel" data-carousel>
+      <div class="tool-carousel-viewport" data-carousel-viewport tabindex="0" role="region" aria-roledescription="carousel" aria-label="Tools — use arrow keys to browse">
+        <div class="tool-carousel-track" data-carousel-track>
+          <a class="tool-card" href="#converter" data-reactive-card data-card-tone="lavender" aria-roledescription="slide" aria-label="Convert files">
+            <span class="tool-card-orb" aria-hidden="true"></span><span class="tool-card-watermark" aria-hidden="true">01</span><span class="tool-card-grain" aria-hidden="true"></span>
+            <span class="tool-card-top"><span class="tool-card-category">FILE CONVERSION</span><span class="tool-card-index">01</span></span>
+            <span class="tool-card-icon" data-mark="convert" aria-hidden="true"><svg class="tool-mark-svg mark-convert" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path class="orbit orbit-a" d="M24 7a17 17 0 0 1 16.2 11.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="m34 18 6.5 1.3-1.4-6.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path class="orbit orbit-b" d="M24 41A17 17 0 0 1 7.8 29.2" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="m14 30-6.5-1.3 1.4 6.4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="16" width="16" height="16" rx="4" fill="currentColor" opacity=".12"/><path d="M20 22h8M20 26h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>
+            <strong>Convert files</strong>
+            <span class="tool-card-description">Change images, audio, video and documents into the format you need.</span>
+            <span class="tool-card-meta"><span>Images</span><span>Audio</span><span>Video</span><span>Documents</span></span>
+            <span class="tool-card-action">Open converter <span class="tool-card-cta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span></span>
+          </a>
+          <a class="tool-card" href="#combine" data-reactive-card data-card-tone="sky" aria-roledescription="slide" aria-label="Combine images">
+            <span class="tool-card-orb" aria-hidden="true"></span><span class="tool-card-watermark" aria-hidden="true">02</span><span class="tool-card-grain" aria-hidden="true"></span>
+            <span class="tool-card-top"><span class="tool-card-category">IMAGES TO ANIMATION</span><span class="tool-card-index">02</span></span>
+            <span class="tool-card-icon" data-mark="combine" aria-hidden="true"><svg class="tool-mark-svg mark-combine" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="9" y="12" width="24" height="24" rx="5" stroke="currentColor" stroke-width="2.2" opacity=".45"/><rect x="15" y="9" width="24" height="24" rx="5" stroke="currentColor" stroke-width="2.2" opacity=".7"/><rect x="21" y="15" width="18" height="24" rx="5" fill="currentColor" opacity=".12" stroke="currentColor" stroke-width="2.2"/><path d="m27 31 4-5 3 3 3-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <strong>Combine images</strong>
+            <span class="tool-card-description">Turn any number of images, in any format, into a GIF, WebP, APNG or video.</span>
+            <span class="tool-card-meta"><span>GIF</span><span>APNG</span><span>WebP</span><span>MP4</span><span>WebM</span></span>
+            <span class="tool-card-action">Open combine tool <span class="tool-card-cta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span></span>
+          </a>
+          <a class="tool-card" href="#shrink" data-reactive-card data-card-tone="mint" aria-roledescription="slide" aria-label="Shrink files">
+            <span class="tool-card-orb" aria-hidden="true"></span><span class="tool-card-watermark" aria-hidden="true">03</span><span class="tool-card-grain" aria-hidden="true"></span>
+            <span class="tool-card-top"><span class="tool-card-category">FILE OPTIMISATION</span><span class="tool-card-index">03</span></span>
+            <span class="tool-card-icon" data-mark="shrink" aria-hidden="true"><svg class="tool-mark-svg mark-shrink" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path class="shrink-frame" d="M17 7H11a4 4 0 0 0-4 4v6m24-10h6a4 4 0 0 1 4 4v6M17 41h-6a4 4 0 0 1-4-4v-6m24 10h6a4 4 0 0 0 4-4v-6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path class="shrink-arrows" d="m17 17 7 7-7 7m14-14-7 7 7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="24" r="3" fill="currentColor" opacity=".16"/></svg></span>
+            <strong>Shrink files</strong>
+            <span class="tool-card-description">Reduce file sizes with format-aware compression and verified results.</span>
+            <span class="tool-card-meta"><span>Light</span><span>Balanced</span><span>Strong</span><span>Target size</span></span>
+            <span class="tool-card-action">Open shrink tool <span class="tool-card-cta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span></span>
+          </a>
+          <a class="tool-card" href="#artwork" data-reactive-card data-card-tone="peach" aria-roledescription="slide" aria-label="Album artwork">
+            <span class="tool-card-orb" aria-hidden="true"></span><span class="tool-card-watermark" aria-hidden="true">04</span><span class="tool-card-grain" aria-hidden="true"></span>
+            <span class="tool-card-top"><span class="tool-card-category">AUDIO METADATA</span><span class="tool-card-index">04</span></span>
+            <span class="tool-card-icon" data-mark="artwork" aria-hidden="true"><svg class="tool-mark-svg mark-artwork" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="6" y="6" width="36" height="36" rx="9" stroke="currentColor" stroke-width="2.2"/><circle class="record-disc" cx="24" cy="24" r="12" fill="currentColor" opacity=".12" stroke="currentColor" stroke-width="1.8"/><circle cx="24" cy="24" r="5" stroke="currentColor" stroke-width="1.8"/><circle cx="24" cy="24" r="1.5" fill="currentColor"/><path d="M33 15 15 33" stroke="currentColor" stroke-width="1.4" opacity=".35"/></svg></span>
+            <strong>Album artwork</strong>
+            <span class="tool-card-description">Find matching cover art, update missing tags and embed artwork into audio.</span>
+            <span class="tool-card-meta"><span>Artwork search</span><span>Metadata</span><span>Embed &amp; verify</span></span>
+            <span class="tool-card-action">Open artwork tool <span class="tool-card-cta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span></span>
+          </a>
+        </div>
+      </div>
+      <div class="tool-carousel-controls">
+        <div class="tool-carousel-controls-left">
+          <div class="tool-carousel-pills" data-carousel-pills role="group" aria-label="Choose a tool"></div>
+          <button class="tool-carousel-btn tool-carousel-toggle" type="button" data-carousel-toggle aria-label="Pause automatic rotation" title="Pause automatic rotation">
+            <svg class="icon-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+            <svg class="icon-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 12 7-12 7V5Z"/></svg>
+          </button>
+        </div>
+        <span class="tool-carousel-counter" data-carousel-counter aria-hidden="true">01 / 04</span>
+        <div class="tool-carousel-nav">
+          <button class="tool-carousel-btn" type="button" data-carousel-prev aria-label="Previous tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg></button>
+          <button class="tool-carousel-btn" type="button" data-carousel-next aria-label="Next tool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+        </div>
+      </div>
+      <p class="sr-only" data-carousel-live aria-live="polite"></p>
     </div>
   </section>
 
@@ -311,37 +331,288 @@
 <footer><span>© 2026 Convert. Simple tools, thoughtfully made.</span><span class="footer-right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg> Private by design</span></footer>
 <script>
 (() => {
-  const cards = document.querySelectorAll('[data-reactive-card]');
+  const root = document.querySelector('[data-carousel]');
+  if (!root) return;
+  const viewport = root.querySelector('[data-carousel-viewport]');
+  const track = root.querySelector('[data-carousel-track]');
+  const pillsWrap = root.querySelector('[data-carousel-pills]');
+  const counter = root.querySelector('[data-carousel-counter]');
+  const live = root.querySelector('[data-carousel-live]');
+  const prevBtn = root.querySelector('[data-carousel-prev]');
+  const nextBtn = root.querySelector('[data-carousel-next]');
+  const toggleBtn = root.querySelector('[data-carousel-toggle]');
+  const cards = [...track.querySelectorAll('.tool-card')];
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const AUTOPLAY_MS = 6200;
+  let activeIndex = -1;
+  let userPaused = false;
+  let interactionPaused = false;
+  let focusOverride = false;
+  let carouselVisible = false;
+  let resumeTimer = 0;
+  let scrollRaf = 0;
+  let autoplayRaf = 0;
+  let autoplayStartedAt = 0;
+  let autoplayElapsed = 0;
+
+  cards.forEach((card, i) => card.style.setProperty('--i', i));
+
+  /* Pills — one per slide, with an autoplay fill on the active pill. */
+  const pills = cards.map((card, i) => {
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'tool-carousel-pill';
+    pill.setAttribute('aria-label', 'Go to ' + (card.getAttribute('aria-label') || 'tool ' + (i + 1)));
+    pill.innerHTML = '<span class="tool-carousel-pill-fill" aria-hidden="true"></span>';
+    pill.addEventListener('click', () => goTo(i));
+    pillsWrap.appendChild(pill);
+    return pill;
+  });
+
+  const cardCenter = card => card.offsetLeft + card.offsetWidth / 2;
+  const viewportCenter = () => viewport.scrollLeft + viewport.clientWidth / 2;
+
+  function resetAutoplayProgress() {
+    autoplayElapsed = 0;
+    autoplayStartedAt = 0;
+    pills.forEach(pill => pill.style.setProperty('--p', '0%'));
+  }
+
+  function update() {
+    scrollRaf = 0;
+    const center = viewportCenter();
+    let best = 0, bestDist = Infinity;
+    cards.forEach((card, i) => {
+      const dist = (cardCenter(card) - center) / Math.max(card.offsetWidth, 1);
+      const clamped = Math.max(-2, Math.min(2, dist));
+      const abs = Math.min(Math.abs(clamped), 1);
+      card.style.setProperty('--dist', clamped.toFixed(3));
+      card.style.setProperty('--card-scale', (1 - abs * 0.055).toFixed(3));
+      card.style.setProperty('--card-ty', (abs * 10).toFixed(1) + 'px');
+      card.style.setProperty('--card-opacity', (1 - abs * 0.38).toFixed(3));
+      card.style.setProperty('--card-sat', (1 - abs * 0.18).toFixed(3));
+      const distance = Math.abs(dist);
+      if (distance < bestDist) { bestDist = distance; best = i; }
+    });
+    if (best !== activeIndex) {
+      activeIndex = best;
+      resetAutoplayProgress();
+      cards.forEach((card, i) => {
+        card.classList.toggle('is-active', i === activeIndex);
+        card.setAttribute('aria-current', i === activeIndex ? 'true' : 'false');
+      });
+      pills.forEach((pill, i) => {
+        pill.classList.toggle('is-active', i === activeIndex);
+        pill.setAttribute('aria-current', i === activeIndex ? 'true' : 'false');
+      });
+      counter.textContent = String(activeIndex + 1).padStart(2, '0') + ' / ' + String(cards.length).padStart(2, '0');
+      live.textContent = (cards[activeIndex].getAttribute('aria-label') || '') + ', ' + (activeIndex + 1) + ' of ' + cards.length;
+      prevBtn.disabled = activeIndex === 0;
+      nextBtn.disabled = activeIndex === cards.length - 1;
+    }
+  }
+  const schedule = () => { if (!scrollRaf) scrollRaf = requestAnimationFrame(update); };
+
+  function isAutoplayBlocked() {
+    return userPaused || interactionPaused || reduceMotion.matches || document.hidden || !carouselVisible ||
+      root.matches(':hover') || (root.contains(document.activeElement) && !focusOverride);
+  }
+
+  function updateRotationButton() {
+    const label = reduceMotion.matches
+      ? 'Automatic rotation disabled by reduced-motion preference'
+      : userPaused ? 'Resume automatic rotation' : 'Pause automatic rotation';
+    toggleBtn.classList.toggle('is-paused', userPaused);
+    toggleBtn.disabled = reduceMotion.matches;
+    toggleBtn.setAttribute('aria-label', label);
+    toggleBtn.title = label;
+  }
+
+  function stopAutoplay() {
+    if (autoplayRaf) cancelAnimationFrame(autoplayRaf);
+    autoplayRaf = 0;
+    if (autoplayStartedAt) {
+      autoplayElapsed += performance.now() - autoplayStartedAt;
+      autoplayStartedAt = 0;
+    }
+  }
+
+  function syncAutoplay(reset = false) {
+    if (reset) resetAutoplayProgress();
+    updateRotationButton();
+    if (isAutoplayBlocked()) {
+      stopAutoplay();
+      live.setAttribute('aria-live', userPaused || (root.contains(document.activeElement) && !focusOverride) ? 'polite' : 'off');
+      return;
+    }
+    live.setAttribute('aria-live', 'off');
+    if (!autoplayRaf) autoplayRaf = requestAnimationFrame(autoplayTick);
+  }
+
+  function autoplayTick(now) {
+    autoplayRaf = 0;
+    if (isAutoplayBlocked()) {
+      stopAutoplay();
+      return;
+    }
+    if (!autoplayStartedAt) autoplayStartedAt = now;
+    const progress = Math.min(1, (autoplayElapsed + now - autoplayStartedAt) / AUTOPLAY_MS);
+    pills[activeIndex]?.style.setProperty('--p', (progress * 100).toFixed(1) + '%');
+    if (progress >= 1) {
+      resetAutoplayProgress();
+      goTo((activeIndex + 1) % cards.length, false);
+    }
+    if (!isAutoplayBlocked()) autoplayRaf = requestAnimationFrame(autoplayTick);
+  }
+
+  function pauseForInteraction(ms = 6500) {
+    interactionPaused = true;
+    focusOverride = false;
+    stopAutoplay();
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => {
+      interactionPaused = false;
+      syncAutoplay(true);
+    }, ms);
+  }
+
+  function goTo(i, manual = true) {
+    const target = Math.max(0, Math.min(cards.length - 1, i));
+    if (manual) {
+      live.setAttribute('aria-live', 'polite');
+      pauseForInteraction();
+    }
+    viewport.scrollTo({
+      left: cardCenter(cards[target]) - viewport.clientWidth / 2,
+      behavior: reduceMotion.matches ? 'auto' : 'smooth'
+    });
+  }
+
+  viewport.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', () => { schedule(); syncAutoplay(true); });
+  prevBtn.addEventListener('click', () => goTo(activeIndex - 1));
+  nextBtn.addEventListener('click', () => goTo(activeIndex + 1));
+  viewport.addEventListener('keydown', event => {
+    if (event.key === 'ArrowRight') { event.preventDefault(); goTo(activeIndex + 1); }
+    if (event.key === 'ArrowLeft') { event.preventDefault(); goTo(activeIndex - 1); }
+    if (event.key === 'Home') { event.preventDefault(); goTo(0); }
+    if (event.key === 'End') { event.preventDefault(); goTo(cards.length - 1); }
+  });
+  root.addEventListener('pointerenter', stopAutoplay);
+  root.addEventListener('pointerleave', () => syncAutoplay(true));
+  root.addEventListener('focusin', () => {
+    focusOverride = false;
+    stopAutoplay();
+    live.setAttribute('aria-live', 'polite');
+  });
+  root.addEventListener('focusout', () => setTimeout(() => {
+    if (!root.contains(document.activeElement)) {
+      focusOverride = false;
+      syncAutoplay(true);
+    }
+  }, 0));
+  viewport.addEventListener('touchstart', () => pauseForInteraction(9000), { passive: true });
+  viewport.addEventListener('wheel', () => pauseForInteraction(6000), { passive: true });
+  toggleBtn.addEventListener('click', () => {
+    userPaused = !userPaused;
+    clearTimeout(resumeTimer);
+    interactionPaused = false;
+    if (userPaused) {
+      stopAutoplay();
+      live.setAttribute('aria-live', 'polite');
+      updateRotationButton();
+    } else {
+      focusOverride = true;
+      syncAutoplay(true);
+    }
+  });
+  document.addEventListener('visibilitychange', () => syncAutoplay());
+  reduceMotion.addEventListener?.('change', () => syncAutoplay(true));
+
+  /* Mouse drag-to-scroll — a click after a real drag is suppressed. */
+  let drag = null;
+  viewport.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const captureTarget = event.target.closest?.('.tool-card') || viewport;
+    captureTarget.setPointerCapture?.(event.pointerId);
+    drag = { startX: event.clientX, startScroll: viewport.scrollLeft, moved: false };
+  });
+  viewport.addEventListener('pointermove', event => {
+    if (!drag) return;
+    const dx = event.clientX - drag.startX;
+    if (Math.abs(dx) > 6) {
+      drag.moved = true;
+      viewport.classList.add('is-dragging');
+      viewport.scrollLeft = drag.startScroll - dx;
+    }
+  });
+  const endDrag = () => {
+    if (drag?.moved) {
+      viewport.classList.add('suppress-click');
+      setTimeout(() => viewport.classList.remove('suppress-click'), 0);
+      pauseForInteraction(8000);
+    }
+    drag = null;
+    viewport.classList.remove('is-dragging');
+  };
+  viewport.addEventListener('pointerup', endDrag);
+  viewport.addEventListener('pointercancel', endDrag);
+  viewport.addEventListener('dragstart', event => event.preventDefault());
+  viewport.addEventListener('click', event => {
+    if (viewport.classList.contains('suppress-click')) { event.preventDefault(); event.stopPropagation(); }
+  }, true);
+
+  /* Pointer tilt + spotlight on each card (refined, subtle). */
   cards.forEach(card => {
     const reset = () => {
       card.style.setProperty('--card-rx', '0deg');
       card.style.setProperty('--card-ry', '0deg');
       card.style.setProperty('--spot-x', '50%');
-      card.style.setProperty('--spot-y', '50%');
+      card.style.setProperty('--spot-y', '30%');
       card.classList.remove('is-pointed');
     };
     card.addEventListener('pointermove', event => {
-      if (reduceMotion.matches || event.pointerType === 'touch' && !card.hasPointerCapture(event.pointerId)) return;
+      if (reduceMotion.matches || event.pointerType === 'touch') return;
       const rect = card.getBoundingClientRect();
       const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
       const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
       card.style.setProperty('--spot-x', (x * 100) + '%');
       card.style.setProperty('--spot-y', (y * 100) + '%');
-      card.style.setProperty('--card-rx', ((.5 - y) * 5) + 'deg');
-      card.style.setProperty('--card-ry', ((x - .5) * 6) + 'deg');
+      card.style.setProperty('--card-rx', ((0.5 - y) * 3.5) + 'deg');
+      card.style.setProperty('--card-ry', ((x - 0.5) * 4.5) + 'deg');
       card.classList.add('is-pointed');
     });
-    card.addEventListener('pointerdown', event => {
-      if (event.pointerType === 'touch') card.setPointerCapture(event.pointerId);
-      card.classList.add('is-pressed');
-    });
+    card.addEventListener('pointerdown', () => card.classList.add('is-pressed'));
     const release = () => card.classList.remove('is-pressed');
     card.addEventListener('pointerup', release);
     card.addEventListener('pointercancel', () => { release(); reset(); });
     card.addEventListener('pointerleave', () => { release(); reset(); });
     card.addEventListener('blur', reset);
   });
+
+  /* Animate in once, and only rotate while the carousel is on screen. */
+  let hasEntered = false;
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        carouselVisible = entry.isIntersecting;
+        if (entry.isIntersecting && !hasEntered) {
+          cards.forEach(card => card.classList.add('is-inview'));
+          hasEntered = true;
+        }
+        if (carouselVisible) syncAutoplay();
+        else stopAutoplay();
+      });
+    }, { threshold: 0.2 });
+    observer.observe(root);
+  } else {
+    carouselVisible = true;
+    cards.forEach(card => card.classList.add('is-inview'));
+  }
+
+  update();
+  updateRotationButton();
+  syncAutoplay();
 })();
 </script>
 <script type="module" src="./app.js"></script>
