@@ -3,6 +3,7 @@ const tools = [
   {id:"color-converter",name:"Colour converter",category:"Design & Colour",description:"Convert HEX colours into RGB and HSL values.",tags:"hex rgb hsl colour color palette",run:colorConverter},
   {id:"percentage-calculator",name:"Percentage calculator",category:"Calculators & Converters",description:"Calculate percentages and percentage changes.",tags:"percent increase decrease maths",run:percentageCalculator},
   {id:"html-entities",name:"HTML entity encoder",category:"Developer",description:"Escape HTML-sensitive characters or decode entities.",tags:"html escape unescape entities encode decode",run:htmlEntities},
+  {id:"html-viewer",name:"HTML viewer",category:"Developer",description:"Preview HTML safely in an isolated, offline browser frame.",tags:"html preview inspect render source webpage viewer",run:htmlViewer},
   {id:'convert-files',name:'Convert files',category:'File Conversion',description:'Convert batches of images, audio, video and documents.',tags:'image audio video document format convert',target:'#converter'},
   {id:'combine-images',name:'Combine images',category:'Images',description:'Build GIF, APNG, WebP, MP4 and WebM animations.',tags:'gif animation slideshow frames',target:'#combine'},
   {id:'shrink-files',name:'Shrink files',category:'File Optimisation',description:'Compress images, media, PDFs and office documents.',tags:'compress reduce file size',target:'#shrink'},
@@ -52,9 +53,26 @@ function percentageCalculator(root){
  root.innerHTML='<div class="utility-fields-row"><label class="utility-field"><span>Percentage (%)</span><input type="number" step="any" data-percent value="15"></label><label class="utility-field"><span>Value</span><input type="number" step="any" data-amount value="200"></label></div><div class="utility-actions"><button data-percent-of>Calculate percentage</button></div><div class="utility-fields-row"><label class="utility-field"><span>Original value</span><input type="number" step="any" data-old value="100"></label><label class="utility-field"><span>New value</span><input type="number" step="any" data-new value="125"></label></div><div class="utility-actions"><button data-change>Calculate percentage change</button></div>'+output("Calculation");
  root.addEventListener("click",e=>{const out=$("[data-output]",root);if(e.target.closest("[data-percent-of]")){const p=Number($("[data-percent]",root).value),v=Number($("[data-amount]",root).value);out.textContent=Number.isFinite(p*v/100)?(p*v/100).toString():"Enter valid numbers.";}if(e.target.closest("[data-change]")){const old=Number($("[data-old]",root).value),next=Number($("[data-new]",root).value);out.textContent=!Number.isFinite(old)||!Number.isFinite(next)?"Enter valid numbers.":old===0?"Original value cannot be zero.":(((next-old)/Math.abs(old))*100).toFixed(4).replace(/\\.0+$/,"")+"%";}});
 }
+function htmlViewer(root){
+ root.innerHTML=field("HTML source")+'<div class="utility-actions"><button type="button" data-html-render>Render preview</button><button type="button" data-html-download>Download HTML</button></div><div class="html-viewer-frame"><div class="html-viewer-label">LIVE PREVIEW · SCRIPTS AND NETWORK REQUESTS DISABLED</div><iframe title="HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe></div><p class="utility-hint" role="status" data-html-status>Paste HTML and choose Render preview. The preview is isolated and cannot load external resources.</p>';
+ const input=$("[data-input]",root),frame=$("iframe",root),status=$("[data-html-status]",root);
+ input.placeholder="Paste a complete HTML document or an HTML fragment…";
+ input.value='<!doctype html>\\n<html lang="en">\\n<head>\\n<meta charset="utf-8">\\n<title>My page</title>\\n<style>body{font:16px system-ui;padding:2rem;color:#202433}h1{color:#6258d9}</style>\\n</head>\\n<body>\\n<h1>Hello, world!</h1>\\n<p>Your HTML preview appears here.</p>\\n</body>\\n</html>';
+ function safeDocument(source){
+  const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; font-src data:; media-src data: blob:">';
+  if(/<head\\b[^>]*>/i.test(source))return source.replace(/<head\\b[^>]*>/i,match=>match+policy);
+  if(/<html\\b[^>]*>/i.test(source))return source.replace(/<html\\b[^>]*>/i,match=>match+'<head>'+policy+'</head>');
+  return '<!doctype html><html><head>'+policy+'</head><body>'+source+'</body></html>';
+ }
+ root.addEventListener("click",e=>{
+  if(e.target.closest("[data-html-render]")){frame.srcdoc=safeDocument(input.value);status.textContent="Preview updated. Scripts and network requests are blocked."; }
+  if(e.target.closest("[data-html-download]")){const blob=new Blob([input.value],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="preview.html";a.click();URL.revokeObjectURL(url);status.textContent="HTML file prepared for download.";}
+ });
+ frame.srcdoc=safeDocument(input.value);
+}
 function htmlEntities(root){
  root.innerHTML=field("Text or HTML entities")+'<div class="utility-actions"><button data-entity="encode">Escape HTML</button><button data-entity="decode">Decode entities</button></div>'+output();
- root.addEventListener("click",e=>{const b=e.target.closest("[data-entity]");if(!b)return;let v=$("[data-input]",root).value;if(b.dataset.entity==="encode")v=v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");else v=v.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|#39);/gi,(all,code)=>{if(code[0]==="#"){const n=code[1].toLowerCase()==="x"?parseInt(code.slice(2),16):parseInt(code.slice(1),10);return Number.isFinite(n)?String.fromCodePoint(n):all;}return ({amp:"&",lt:"<",gt:">",quot:'"',apos:"'","#39":"'"}[code.toLowerCase()]||all);});$("[data-output]",root).textContent=v;});
+ root.addEventListener("click",e=>{const b=e.target.closest("[data-entity]");if(!b)return;let v=$("[data-input]",root).value;if(b.dataset.entity==="encode")v=v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");else v=v.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|#39);/gi,(all,code)=>{if(code[0]==="#"){const n=code[1].toLowerCase()==="x"?parseInt(code.slice(2),16):parseInt(code.slice(1),10);return Number.isInteger(n)&&n>=0&&n<=0x10FFFF&&!(n>=0xD800&&n<=0xDFFF)?String.fromCodePoint(n):all;}return ({amp:"&",lt:"<",gt:">",quot:'"',apos:"'","#39":"'"}[code.toLowerCase()]||all);});$("[data-output]",root).textContent=v;});
 }
 filters.addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCategory=b.dataset.category;renderFilters();renderTools();});
 search.addEventListener("input",renderTools);
