@@ -1,6 +1,6 @@
 import {build} from 'esbuild';import{cp,mkdir,readdir,rm,stat,writeFile,readFile}from'node:fs/promises';import{createHash}from'node:crypto';import path from'node:path';
 const root=process.cwd(),out=path.join(root,'dist');await rm(out,{recursive:true,force:true});await mkdir(out,{recursive:true});
-await build({entryPoints:{app:'src/convert/app.js','combine-ui':'src/combine/combine-ui.js','artwork-ui':'src/artwork/artwork-ui.js','shrink-ui':'src/shrink/shrink-ui.js'},bundle:true,splitting:true,format:'esm',platform:'browser',target:['es2022'],outdir:out,entryNames:'[name]',chunkNames:'chunks/[name]-[hash]',assetNames:'assets/[name]-[hash]',sourcemap:false,legalComments:'none'});
+await build({entryPoints:{'tool-library':'tool-library.js',app:'src/convert/app.js','combine-ui':'src/combine/combine-ui.js','artwork-ui':'src/artwork/artwork-ui.js','shrink-ui':'src/shrink/shrink-ui.js'},bundle:true,splitting:true,format:'esm',platform:'browser',target:['es2022'],outdir:out,entryNames:'[name]',chunkNames:'chunks/[name]-[hash]',assetNames:'assets/[name]-[hash]',sourcemap:false,legalComments:'none'});
 for(const f of['index.html','favicon.svg'])await cp(path.join(root,f),path.join(out,f));
 // Self-host the UI fonts so the offline cache covers them too.
 await mkdir(path.join(out,'fonts'),{recursive:true});

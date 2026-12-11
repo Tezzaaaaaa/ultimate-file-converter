@@ -6,6 +6,16 @@ A private, browser-based universal file converter with a clean shadcn/ui-inspire
 
 Convert batches of media, images, documents, spreadsheets and presentations directly in the browser. Files are processed locally by the app; no conversion backend or account is required.
 
+## Searchable tool directory
+
+The homepage includes a searchable directory that brings the existing file workspaces together with browser-based utilities. The initial utility set includes:
+
+- **Text & Writing:** word counter and case converter.
+- **Developer:** HTML viewer, JSON formatter/validator, Base64 encoder/decoder, URL encoder/decoder, HTML entity encoder/decoder and UUID generator.
+- **Security & Privacy:** SHA-256 text hashing through the Web Crypto API.
+
+The directory also indexes the existing file converter, image animation builder, file shrinker and album artwork editor. The HTML viewer renders previews in a sandboxed frame with scripts and network access disabled, and can download the source as an HTML file. Utilities operate locally in the browser; no text input is sent to a conversion server. The tool directory is bundled as its own entry point and included in the generated offline asset manifest.
+
 ## Features
 
 - Batch file selection and drag-and-drop
@@ -186,7 +196,7 @@ This is a browser-based converter, not a full-fidelity Office rendering suite.
 
 ## Privacy and processing
 
-Files are selected and processed in the browser. The app does not implement a file-upload API or require an account. The first visit requires an internet connection to load the app and install its offline cache, which also stores the self-hosted UI fonts (DM Sans and Manrope) so no request leaves the device afterwards. The service worker stores the application, FFmpeg WebAssembly engine and conversion libraries on this device. Once the offline cache has finished installing, the app can be reopened and used without an internet connection. Keep this site's stored data to retain offline support. Selected media files are never sent to a conversion server.
+Files are selected and processed in the browser. The app does not implement a file-upload API or require an account. The first visit requires an internet connection to load the app and install its offline cache, which also stores the searchable tool directory, all bundled conversion libraries, FFmpeg WebAssembly files and self-hosted UI fonts (DM Sans and Manrope). After installation, every local utility, HTML preview and file-processing workflow works without a network connection. Album-artwork catalogue searches remain an online-only feature; local artwork embedding can still run offline when the image is on the device. The service worker stores the application, FFmpeg WebAssembly engine and conversion libraries on this device. Once the offline cache has finished installing, the app can be reopened and used without an internet connection. Keep this site's stored data to retain offline support. Selected media files are never sent to a conversion server.
 
 ## Offline use
 

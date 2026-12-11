@@ -44,6 +44,20 @@ try{
     console.log('iPhone WebKit: online browser-engine conversion test');
   }
   if(external.length)failures.push('page requested external URLs: '+external.join(', '));
+  // The complete searchable toolbox and the HTML viewer must work after the browser goes offline.
+  const toolCount=await p.locator('.directory-card').count();
+  if(toolCount!==16)failures.push('expected 16 searchable tools, found '+toolCount);
+  await p.locator('#toolSearch').fill('HTML viewer');
+  await p.locator('[data-tool="html-viewer"]').click();
+  await p.locator('[data-input]').fill('<!doctype html><html><head><title>Offline preview</title></head><body><h1>Offline works</h1><img src="https://example.invalid/image.png"><script>document.body.dataset.scriptRan="yes"</script></body></html>');
+  await p.locator('[data-html-render]').click();
+  const preview=p.frameLocator('iframe[title="HTML preview"]');
+  const previewText=await preview.locator('h1').textContent({timeout:10000});
+  if(previewText!=='Offline works')failures.push('HTML viewer did not render the offline preview');
+  const scriptRan=await preview.locator('body').getAttribute('data-script-ran');
+  if(scriptRan)failures.push('HTML viewer executed source scripts');
+  if(external.length)failures.push('HTML viewer attempted external requests: '+external.join(', '));
+  console.log('HTML viewer: rendered offline; scripts and external resources blocked');
 
   // Fonts must resolve in the selected browser context.
   const faces=await p.evaluate(async()=>{await document.fonts.ready;return[...new Set([...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family))];});
