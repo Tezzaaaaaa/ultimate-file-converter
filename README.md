@@ -6,6 +6,16 @@ A private, browser-based universal file converter with a clean shadcn/ui-inspire
 
 Convert batches of media, images, documents, spreadsheets and presentations directly in the browser. Files are processed locally by the app; no conversion backend or account is required.
 
+## Searchable tool directory
+
+The homepage includes a searchable directory that brings the existing file workspaces together with browser-based utilities. The initial utility set includes:
+
+- **Text & Writing:** word counter and case converter.
+- **Developer:** JSON formatter/validator, Base64 encoder/decoder, URL encoder/decoder and UUID generator.
+- **Security & Privacy:** SHA-256 text hashing through the Web Crypto API.
+
+The directory also indexes the existing file converter, image animation builder, file shrinker and album artwork editor. Utilities operate locally in the browser; no text input is sent to a conversion server. The tool directory is bundled as its own entry point and included in the generated offline asset manifest.
+
 ## Features
 
 - Batch file selection and drag-and-drop
