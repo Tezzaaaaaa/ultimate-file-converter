@@ -1092,3 +1092,5 @@ section[hidden] { display: none !important; }
 .directory-note{margin:16px 0 0;font-size:11px;color:var(--muted-foreground)}
 @media(max-width:760px){.directory-section{padding:19px;margin:24px 0 34px}.directory-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.directory-heading{align-items:flex-start}.directory-heading p{font-size:12px}}
 @media(max-width:480px){.directory-grid{grid-template-columns:1fr}.directory-card{min-height:128px}.utility-panel{padding:15px}.utility-stats{grid-template-columns:repeat(2,1fr)}.directory-count{font-size:9px}}
+
+.directory-card{color:inherit;text-decoration:none;cursor:pointer}
