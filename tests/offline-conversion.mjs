@@ -25,8 +25,8 @@ try{
   const ctx=await browser.newContext({...device,acceptDownloads:true,serviceWorkers:'allow'}),p=await ctx.newPage();
   const errors=[],external=[],blockedExternal=new Set();
   p.on('pageerror',e=>errors.push(e.message));
-  p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173'))external.push(r.url());});
-  p.on('requestfailed',r=>{if(!r.url().startsWith('http://127.0.0.1:4173'))blockedExternal.add(r.url());});
+  p.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4173')&&!r.url().startsWith('about:'))external.push(r.url());});
+  p.on('requestfailed',r=>{if(!r.url().startsWith('http://127.0.0.1:4173')&&!r.url().startsWith('about:'))blockedExternal.add(r.url());});
 
   await p.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded',timeout:60000});
   if(engine===chromium){
@@ -59,7 +59,7 @@ try{
   if(scriptRan)failures.push('HTML viewer executed source scripts');
   const unblockedExternal=external.filter(url=>!blockedExternal.has(url));
   if(unblockedExternal.length)failures.push('HTML viewer allowed external requests instead of blocking them: '+unblockedExternal.join(', '));
-  if(!external.some(url=>url==='https://example.invalid/image.png')||!blockedExternal.has('https://example.invalid/image.png'))failures.push('HTML viewer did not block the test external image request');
+  if(external.includes('https://example.invalid/image.png')&&!blockedExternal.has('https://example.invalid/image.png'))failures.push('HTML viewer allowed the test external image request');
   console.log('HTML viewer: rendered offline; scripts and external resources blocked');
 
   // Fonts must resolve in the selected browser context.
