@@ -1094,3 +1094,8 @@ section[hidden] { display: none !important; }
 @media(max-width:480px){.directory-grid{grid-template-columns:1fr}.directory-card{min-height:128px}.utility-panel{padding:15px}.utility-stats{grid-template-columns:repeat(2,1fr)}.directory-count{font-size:9px}}
 
 .directory-card{color:inherit;text-decoration:none;cursor:pointer}
+
+.utility-fields-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.utility-fields-row .utility-field input,.utility-fields-row .utility-field select,.utility-field select{width:100%;max-width:none;min-height:40px;padding:9px 11px;border:1px solid var(--border);border-radius:var(--radius-md);background:#fff}
+.color-preview{height:64px;border:1px solid var(--border);border-radius:var(--radius-md);background:#6366f1}
+@media(max-width:480px){.utility-fields-row{grid-template-columns:1fr}}
