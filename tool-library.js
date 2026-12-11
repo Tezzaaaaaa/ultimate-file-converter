@@ -57,11 +57,11 @@ function htmlViewer(root){
  root.innerHTML=field("HTML source")+'<div class="utility-actions"><button type="button" data-html-render>Render preview</button><button type="button" data-html-download>Download HTML</button></div><div class="html-viewer-frame"><div class="html-viewer-label">LIVE PREVIEW · SCRIPTS AND NETWORK REQUESTS DISABLED</div><iframe title="HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe></div><p class="utility-hint" role="status" data-html-status>Paste HTML and choose Render preview. The preview is isolated and cannot load external resources.</p>';
  const input=$("[data-input]",root),frame=$("iframe",root),status=$("[data-html-status]",root);
  input.placeholder="Paste a complete HTML document or an HTML fragment…";
- input.value='<!doctype html>\\n<html lang="en">\\n<head>\\n<meta charset="utf-8">\\n<title>My page</title>\\n<style>body{font:16px system-ui;padding:2rem;color:#202433}h1{color:#6258d9}</style>\\n</head>\\n<body>\\n<h1>Hello, world!</h1>\\n<p>Your HTML preview appears here.</p>\\n</body>\\n</html>';
+ input.value='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>My page</title>\n<style>body{font:16px system-ui;padding:2rem;color:#202433}h1{color:#6258d9}</style>\n</head>\n<body>\n<h1>Hello, world!</h1>\n<p>Your HTML preview appears here.</p>\n</body>\n</html>';
  function safeDocument(source){
   const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; font-src data:; media-src data: blob:">';
-  if(/<head\\b[^>]*>/i.test(source))return source.replace(/<head\\b[^>]*>/i,match=>match+policy);
-  if(/<html\\b[^>]*>/i.test(source))return source.replace(/<html\\b[^>]*>/i,match=>match+'<head>'+policy+'</head>');
+  if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,match=>match+policy);
+  if(/<html\b[^>]*>/i.test(source))return source.replace(/<html\b[^>]*>/i,match=>match+'<head>'+policy+'</head>');
   return '<!doctype html><html><head>'+policy+'</head><body>'+source+'</body></html>';
  }
  root.addEventListener("click",e=>{
