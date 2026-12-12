@@ -8,7 +8,7 @@ await new Promise(ok=>server.listen(4174,'127.0.0.1',ok));await mkdir(out,{recur
 const filter=new RegExp(process.argv[2]||'.');
 const browser=await chromium.launch({headless:true,args:['--no-sandbox'],...(process.env.CHROME?{executablePath:process.env.CHROME}:{})});
 const ctx=await browser.newContext({acceptDownloads:true}),p=await ctx.newPage();p.on('pageerror',e=>console.log('PAGEERROR',e.message));
-await p.goto('http://127.0.0.1:4174/');
+await p.goto('http://127.0.0.1:4174/#converter');
 const fails=[];let n=0;
 for(const f of(await readdir(dir)).sort().filter(x=>filter.test(x))){
   await p.locator('#clear').click().catch(()=>{});await p.locator('#file').setInputFiles(resolve(dir,f));

@@ -109,6 +109,8 @@ try{
 
   await page.goto('http://127.0.0.1:4175/',{waitUntil:'domcontentloaded',timeout:60000});
 
+  await page.locator('.directory-card[href="#artwork"]').click();
+
   async function attach(file){
     await page.locator('#artFile').setInputFiles(resolve(fixtures,file));
     await page.waitForFunction(()=>{

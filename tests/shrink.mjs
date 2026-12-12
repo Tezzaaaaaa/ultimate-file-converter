@@ -131,7 +131,8 @@ try{
   }
 
   await page.goto('http://127.0.0.1:4177/',{waitUntil:'domcontentloaded',timeout:60000});
-  await page.locator('#shrink').scrollIntoViewIfNeeded();
+  await page.locator('.directory-card[href="#shrink"]').click();
+  await page.locator('#shrink').waitFor();
   note(true,'the shrink section renders');
 
   // --- image ---

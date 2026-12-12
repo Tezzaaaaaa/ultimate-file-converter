@@ -320,7 +320,7 @@ for (const id of new Set([...ui.matchAll(/querySelector\('#([\w-]+)'\)/g)].map(m
   check(html.includes('id="' + id + '"'), 'index.html defines #' + id + ', which shrink-ui.js looks up');
 }
 check(/<script[^>]+src="\.\/shrink-ui\.js"/.test(html), 'index.html loads shrink-ui.js from the same directory');
-check(/href="#shrink"/.test(html), 'the header links to the shrink section');
+check(/href="#shrink"/.test(html), 'the carousel links to the shrink workspace');
 
 /* ---------------------------------------------------------------- report --- */
 
