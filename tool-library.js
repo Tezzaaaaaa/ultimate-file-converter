@@ -54,28 +54,63 @@ function percentageCalculator(root){
  root.addEventListener("click",e=>{const out=$("[data-output]",root);if(e.target.closest("[data-percent-of]")){const p=Number($("[data-percent]",root).value),v=Number($("[data-amount]",root).value);out.textContent=Number.isFinite(p*v/100)?(p*v/100).toString():"Enter valid numbers.";}if(e.target.closest("[data-change]")){const old=Number($("[data-old]",root).value),next=Number($("[data-new]",root).value);out.textContent=!Number.isFinite(old)||!Number.isFinite(next)?"Enter valid numbers.":old===0?"Original value cannot be zero.":(((next-old)/Math.abs(old))*100).toFixed(4).replace(/\\.0+$/,"")+"%";}});
 }
 function htmlViewer(root){
- root.innerHTML=field("HTML source")+'<div class="utility-actions html-viewer-actions"><button type="button" data-html-upload>Upload HTML</button><button type="button" data-html-clear>Clear / Delete</button><button type="button" data-html-copy>Copy</button><button type="button" data-html-paste>Paste</button><button type="button" data-html-render>Render preview</button><button type="button" data-html-download>Download HTML</button><input type="file" data-html-file accept=".html,.htm,text/html" hidden></div><div class="html-viewer-frame"><div class="html-viewer-label">LIVE PREVIEW · SCRIPTS AND NETWORK REQUESTS DISABLED</div><iframe title="HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe></div><p class="utility-hint" role="status" data-html-status>Upload an HTML file or paste source, then render the preview. Everything runs locally.</p>';
- const input=$("[data-input]",root),frame=$("iframe",root),status=$("[data-html-status]",root),fileInput=$("[data-html-file]",root);
- input.placeholder="Paste a complete HTML document or an HTML fragment…";
- input.value='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>My page</title>\n<style>body{font:16px system-ui;padding:2rem;color:#202433}h1{color:#6258d9}</style>\n</head>\n<body>\n<h1>Hello, world!</h1>\n<p>Your HTML preview appears here.</p>\n</body>\n</html>';
- function safeDocument(source){
-  const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; font-src data:; media-src data: blob:">';
-  if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,match=>match+policy);
-  if(/<html\b[^>]*>/i.test(source))return source.replace(/<html\b[^>]*>/i,match=>match+'<head>'+policy+'</head>');
-  return '<!doctype html><html><head>'+policy+'</head><body>'+source+'</body></html>';
- }
- function renderPreview(){frame.srcdoc=safeDocument(input.value);status.textContent="Preview updated. Scripts and network requests are blocked.";}
- root.addEventListener("click",async e=>{
-  if(e.target.closest("[data-html-upload]")){fileInput.click();return;}
-  if(e.target.closest("[data-html-clear]")){input.value="";fileInput.value="";frame.srcdoc=safeDocument("");status.textContent="Viewer cleared.";return;}
-  if(e.target.closest("[data-html-copy]")){try{await navigator.clipboard.writeText(input.value);status.textContent="HTML source copied to clipboard.";}catch{input.focus();input.select();status.textContent="Clipboard access is unavailable. Select the source and copy it manually.";}return;}
-  if(e.target.closest("[data-html-paste]")){try{const pasted=await navigator.clipboard.readText();if(!pasted){status.textContent="Clipboard is empty.";return;}input.value=pasted;status.textContent="HTML source pasted. Select Render preview to display it.";}catch{status.textContent="Clipboard access was denied. Tap the source field and use your device’s Paste command.";input.focus();}return;}
-  if(e.target.closest("[data-html-render]")){renderPreview();return;}
-  if(e.target.closest("[data-html-download]")){const blob=new Blob([input.value],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="preview.html";a.click();URL.revokeObjectURL(url);status.textContent="HTML file downloaded.";}
- });
- fileInput.addEventListener("change",async()=>{const file=fileInput.files?.[0];if(!file)return;if(!/\.html?$/i.test(file.name)&&file.type!=="text/html"){status.textContent="Choose an .html or .htm file.";fileInput.value="";return;}try{input.value=await file.text();renderPreview();status.textContent="Loaded "+file.name+".";}catch{status.textContent="Could not read that HTML file.";}});
- input.addEventListener("input",()=>{status.textContent="HTML source changed. Render preview to update the viewer.";});
- renderPreview();
+  root.innerHTML=field("HTML source")+
+   '<div class="utility-actions html-viewer-actions">'+
+   '<button type="button" data-html-upload>Upload HTML</button><button type="button" data-html-clear>Clear</button><button type="button" data-html-copy>Copy source</button><button type="button" data-html-paste>Paste</button><button type="button" data-html-render>Refresh preview</button><button type="button" data-html-download>Download HTML</button>'+
+   '<input type="file" data-html-file accept=".html,.htm,text/html" hidden></div>'+
+   '<div class="html-viewer-toolbar"><label><input type="checkbox" data-html-live checked> Live preview</label><label>Viewport <select data-html-viewport><option value="100%">Responsive</option><option value="1440px">Desktop · 1440px</option><option value="1024px">Laptop · 1024px</option><option value="768px">Tablet · 768px</option><option value="390px">Mobile · 390px</option><option value="375px">Small mobile · 375px</option></select></label><div class="html-viewer-zoom"><button type="button" data-html-zoom="-">−</button><output data-html-zoom-value>100%</output><button type="button" data-html-zoom="+">+</button></div><button type="button" data-html-fullscreen aria-pressed="false">⛶ Fullscreen</button></div>'+
+   '<div class="html-viewer-frame" data-html-frame><div class="html-viewer-label"><span>LIVE PREVIEW</span><span data-html-size>Responsive · 100%</span></div><div class="html-viewer-canvas"><iframe title="HTML preview" sandbox="" referrerpolicy="no-referrer"></iframe></div></div>'+
+   '<p class="utility-hint" role="status" aria-live="polite" data-html-status>Upload an HTML file or paste source. Previewing is local; scripts and external network requests are disabled.</p>';
+  const input=$("[data-input]",root),frame=$("iframe",root),status=$("[data-html-status]",root),fileInput=$("[data-html-file]",root);
+  const viewport=$("[data-html-viewport]",root),zoomOutput=$("[data-html-zoom-value]",root),frameWrap=$("[data-html-frame]",root),canvas=$(".html-viewer-canvas",root),sizeLabel=$("[data-html-size]",root),live=$("[data-html-live]",root),fullscreen=$("[data-html-fullscreen]",root);
+  let zoom=100,fullscreenActive=false;
+  input.placeholder="Paste a complete HTML document or an HTML fragment…";
+  input.value='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>My page</title>\n<style>body{font:16px system-ui;padding:2rem;color:#202433}h1{color:#6258d9}</style>\n</head>\n<body>\n<h1>Hello, world!</h1>\n<p>Your HTML preview appears here.</p>\n</body>\n</html>';
+  function safeDocument(source){
+    const policy='<meta http-equiv="Content-Security-Policy" content="default-src \\'none\\'; img-src data: blob:; style-src \\'unsafe-inline\\'; font-src data:; media-src data: blob:\">';
+    if(/<head\\b[^>]*>/i.test(source))return source.replace(/<head\\b[^>]*>/i,match=>match+policy);
+    if(/<html\\b[^>]*>/i.test(source))return source.replace(/<html\\b[^>]*>/i,match=>match+'<head>'+policy+'</head>');
+    return '<!doctype html><html><head>'+policy+'</head><body>'+source+'</body></html>';
+  }
+  function renderPreview(){frame.srcdoc=safeDocument(input.value);status.textContent="Preview refreshed. Scripts and external network requests remain disabled.";}
+  function applyViewport(){
+    const width=viewport.value;frame.style.width=width;frame.style.maxWidth="none";frame.style.transform="scale("+zoom/100+")";frame.style.transformOrigin="top left";
+    canvas.style.minHeight=(420*100/zoom)+"px";canvas.style.overflow="auto";
+    sizeLabel.textContent=(width==="100%"?"Responsive":width)+" · "+zoom+"%";zoomOutput.textContent=zoom+"%";
+  }
+  function setFullscreen(value){
+    fullscreenActive=value;frameWrap.classList.toggle("is-fullscreen",value);fullscreen.setAttribute("aria-pressed",String(value));fullscreen.textContent=value?"✕ Exit fullscreen":"⛶ Fullscreen";
+    document.body.classList.toggle("html-viewer-fullscreen-open",value);
+    if(value)frameWrap.scrollTop=0;
+  }
+  async function toggleFullscreen(){
+    if(!fullscreenActive){
+      setFullscreen(true);
+      if(frameWrap.requestFullscreen){try{await frameWrap.requestFullscreen();}catch{/* CSS fullscreen fallback remains active. */}}
+    }else{
+      setFullscreen(false);
+      if(document.fullscreenElement&&document.exitFullscreen){try{await document.exitFullscreen();}catch{/* CSS fallback already closed. */}}
+    }
+  }
+  root.addEventListener("click",async e=>{
+   if(e.target.closest("[data-html-upload]")){fileInput.click();return;}
+   if(e.target.closest("[data-html-clear]")){input.value="";fileInput.value="";renderPreview();status.textContent="Source and preview cleared.";return;}
+   if(e.target.closest("[data-html-copy]")){try{await navigator.clipboard.writeText(input.value);status.textContent="HTML source copied.";}catch{input.focus();input.select();status.textContent="Clipboard unavailable. Select the source and copy it manually.";}return;}
+   if(e.target.closest("[data-html-paste]")){try{const pasted=await navigator.clipboard.readText();if(!pasted){status.textContent="Clipboard is empty.";return;}input.value=pasted;renderPreview();status.textContent="HTML source pasted and preview refreshed.";}catch{status.textContent="Clipboard access denied. Use your device’s Paste command in the source field.";input.focus();}return;}
+   if(e.target.closest("[data-html-render]")){renderPreview();return;}
+   if(e.target.closest("[data-html-fullscreen]")){await toggleFullscreen();return;}
+   const zoomButton=e.target.closest("[data-html-zoom]");
+   if(zoomButton){zoom=Math.max(50,Math.min(150,zoom+(zoomButton.dataset.htmlZoom==="+"?10:-10)));applyViewport();return;}
+   if(e.target.closest("[data-html-download]")){const blob=new Blob([input.value],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="preview.html";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status.textContent="HTML file downloaded.";}
+  });
+  viewport.addEventListener("change",applyViewport);
+  live.addEventListener("change",()=>{if(live.checked)renderPreview();});
+  input.addEventListener("input",()=>{status.textContent=live.checked?"Source changed. Updating preview…":"Source changed. Refresh preview when ready.";if(live.checked){clearTimeout(input._htmlPreviewTimer);input._htmlPreviewTimer=setTimeout(renderPreview,350);}});
+  fileInput.addEventListener("change",async()=>{const file=fileInput.files?.[0];if(!file)return;if(!/\\.html?$/i.test(file.name)&&file.type!=="text/html"){status.textContent="Choose an .html or .htm file.";fileInput.value="";return;}try{input.value=await file.text();renderPreview();status.textContent="Loaded "+file.name+"."; }catch{status.textContent="Could not read that HTML file."; }});
+  frameWrap.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&fullscreenActive)setFullscreen(false);});
+  document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&fullscreenActive)setFullscreen(false);});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullscreenActive)setFullscreen(false);});
+  applyViewport();renderPreview();
 }
 function htmlEntities(root){
  root.innerHTML=field("Text or HTML entities")+'<div class="utility-actions"><button data-entity="encode">Escape HTML</button><button data-entity="decode">Decode entities</button></div>'+output();
