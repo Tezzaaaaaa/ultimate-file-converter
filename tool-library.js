@@ -67,9 +67,9 @@ function htmlViewer(root){
   input.placeholder="Paste a complete HTML document or an HTML fragment…";
   input.value='<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>My page</title>\n<style>body{font:16px system-ui;padding:2rem;color:#202433}h1{color:#6258d9}</style>\n</head>\n<body>\n<h1>Hello, world!</h1>\n<p>Your HTML preview appears here.</p>\n</body>\n</html>';
   function safeDocument(source){
-    const policy='<meta http-equiv="Content-Security-Policy" content="default-src \\'none\\'; img-src data: blob:; style-src \\'unsafe-inline\\'; font-src data:; media-src data: blob:\">';
-    if(/<head\\b[^>]*>/i.test(source))return source.replace(/<head\\b[^>]*>/i,match=>match+policy);
-    if(/<html\\b[^>]*>/i.test(source))return source.replace(/<html\\b[^>]*>/i,match=>match+'<head>'+policy+'</head>');
+    const policy='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data: blob:; style-src \'unsafe-inline\'; font-src data:; media-src data: blob:\">';
+    if(/<head\b[^>]*>/i.test(source))return source.replace(/<head\b[^>]*>/i,match=>match+policy);
+    if(/<html\b[^>]*>/i.test(source))return source.replace(/<html\b[^>]*>/i,match=>match+'<head>'+policy+'</head>');
     return '<!doctype html><html><head>'+policy+'</head><body>'+source+'</body></html>';
   }
   function renderPreview(){frame.srcdoc=safeDocument(input.value);status.textContent="Preview refreshed. Scripts and external network requests remain disabled.";}
