@@ -1,32 +1,317 @@
-const tools = [
-  {id:"unit-converter",name:"Unit converter",category:"Calculators & Converters",description:"Convert common length, mass and temperature units.",tags:"metric imperial celsius fahrenheit kg lb cm inch",run:unitConverter},
-  {id:"color-converter",name:"Colour converter",category:"Design & Colour",description:"Convert HEX colours into RGB and HSL values.",tags:"hex rgb hsl colour color palette",run:colorConverter},
-  {id:"percentage-calculator",name:"Percentage calculator",category:"Calculators & Converters",description:"Calculate percentages and percentage changes.",tags:"percent increase decrease maths",run:percentageCalculator},
-  {id:"html-entities",name:"HTML entity encoder",category:"Developer",description:"Escape HTML-sensitive characters or decode entities.",tags:"html escape unescape entities encode decode",run:htmlEntities},
-  {id:"html-viewer",name:"HTML viewer",category:"Developer",description:"Preview HTML safely in an isolated, offline browser frame.",tags:"html preview inspect render source webpage viewer",run:htmlViewer},
-  {id:'convert-files',name:'Convert files',category:'File Conversion',description:'Convert batches of images, audio, video and documents.',tags:'image audio video document format convert',target:'#converter'},
-  {id:'combine-images',name:'Combine images',category:'Images',description:'Build GIF, APNG, WebP, MP4 and WebM animations.',tags:'gif animation slideshow frames',target:'#combine'},
-  {id:'shrink-files',name:'Shrink files',category:'File Optimisation',description:'Compress images, media, PDFs and office documents.',tags:'compress reduce file size',target:'#shrink'},
-  {id:'album-artwork',name:'Album artwork',category:'Audio & Metadata',description:'Find and embed matching cover art in audio files.',tags:'music tags cover art metadata',target:'#artwork'},
-  {id:"word-counter",name:"Word counter",category:"Text & Writing",description:"Count words, characters, sentences and paragraphs.",tags:"word count characters reading time",run:wordCounter},
-  {id:"case-converter",name:"Case converter",category:"Text & Writing",description:"Convert text between sentence, lower, upper, title and alternating case.",tags:"uppercase lowercase title case",run:caseConverter},
-  {id:"json-formatter",name:"JSON formatter",category:"Developer",description:"Format, minify and validate JSON with readable errors.",tags:"json pretty print minify validate",run:jsonFormatter},
-  {id:"base64",name:"Base64 encoder & decoder",category:"Developer",description:"Encode text to Base64 or decode Base64 back to text.",tags:"base64 encode decode",run:base64Tool},
-  {id:"url-encoder",name:"URL encoder & decoder",category:"Developer",description:"Safely encode or decode URL components.",tags:"url uri percent encode decode",run:urlTool},
-  {id:"uuid-generator",name:"UUID generator",category:"Developer",description:"Generate cryptographically random UUID v4 identifiers.",tags:"guid random id",run:uuidTool},
-  {id:"sha256",name:"SHA-256 hash",category:"Security & Privacy",description:"Create a SHA-256 digest from text using Web Crypto.",tags:"hash checksum digest sha256",run:hashTool}
+import { initCarousel } from './src/library/carousel.js';
+import { icon } from './src/library/icons.js';
+
+// Each tool belongs to one group. File tool ids are also the original workspace
+// anchors; smaller utilities create their workspace on first use.
+const groups = [
+  {
+    id: 'files', name: 'Files & media', icon: 'folder', tools: [
+      {
+        id: 'converter', name: 'Convert files', tone: 'violet',
+        description: 'Change the format of images, audio, video and documents.',
+        hint: 'Add files, choose an output format for each one, then download individually or together.',
+        tags: 'file converter conversion batch spreadsheet presentation frames archive mp3 m4a aac wav flac ogg opus mp4 mov webm mkv avi gif jpg jpeg png webp bmp tiff svg pdf zip txt md html docx odt rtf xlsx xls csv ods pptx odp'
+      },
+      {
+        id: 'combine', name: 'Combine images', tone: 'blue',
+        description: 'Turn a sequence of images into a GIF or video.',
+        hint: 'Add images in any order, arrange the frames and set their timing. Export as GIF, APNG, WebP, MP4 or WebM.',
+        tags: 'gif maker animation slideshow frames apng webp mp4 webm heic avif'
+      },
+      {
+        id: 'shrink', name: 'Shrink files', tone: 'green',
+        description: 'Reduce file size with custom compression settings.',
+        hint: 'Choose a compression level or a target size. Only files that get smaller are offered for download.',
+        tags: 'file optimisation optimize compressor compress reduce target size image audio video pdf document office zip text jpeg jpg png webp gif mp3 wav mp4 docx xlsx pptx'
+      },
+      {
+        id: 'artwork', name: 'Album artwork', tone: 'orange',
+        description: 'Find and embed cover art in your audio files.',
+        hint: 'Search for cover art using song details, then embed the artwork and fill in missing tags. Searches require an internet connection.',
+        tags: 'music tags cover art metadata song artist mp3 m4a flac wav aiff ogg opus'
+      }
+    ]
+  },
+  {
+    id: 'text', name: 'Text & numbers', icon: 'type', tools: [
+      {
+        id: 'word-counter', name: 'Word counter', tone: 'pink', run: wordCounter,
+        description: 'Count words, characters, sentences and paragraphs.', tags: 'writing word count reading time'
+      },
+      {
+        id: 'case-converter', name: 'Case converter', tone: 'indigo', run: caseConverter,
+        description: 'Switch between upper, lower, title and sentence case.', tags: 'writing uppercase lowercase alternating capitalise'
+      },
+      {
+        id: 'unit-converter', name: 'Unit converter', tone: 'gold', run: unitConverter,
+        description: 'Convert units of length, mass and temperature.', tags: 'calculators conversion metric imperial weight celsius fahrenheit kg lb cm inch'
+      },
+      {
+        id: 'percentage-calculator', name: 'Percentage calculator', tone: 'teal', run: percentageCalculator,
+        description: 'Calculate percentages and percentage changes.', tags: 'calculators percent increase decrease maths'
+      }
+    ]
+  },
+  {
+    id: 'web', name: 'Code & design', icon: 'code', tools: [
+      {
+        id: 'html-viewer', name: 'HTML viewer', tone: 'orange', run: htmlViewer,
+        description: 'Preview HTML in an isolated, offline browser frame.', tags: 'developer inspect render source webpage sandbox'
+      },
+      {
+        id: 'json-formatter', name: 'JSON formatter', tone: 'green', run: jsonFormatter,
+        description: 'Format, minify and validate JSON with readable errors.', tags: 'developer pretty print'
+      },
+      {
+        id: 'html-entities', name: 'HTML entity encoder', tone: 'blue', run: htmlEntities,
+        description: 'Escape HTML characters or decode entities into text.', tags: 'developer unescape encode decode'
+      },
+      {
+        id: 'color-converter', name: 'Colour converter', tone: 'pink', run: colorConverter,
+        description: 'Convert HEX colours into RGB and HSL values.', tags: 'color palette'
+      }
+    ]
+  },
+  {
+    id: 'encoding', name: 'Encoding & security', icon: 'lock', tools: [
+      {
+        id: 'base64', name: 'Base64 encoder & decoder', tone: 'indigo', run: base64Tool,
+        description: 'Encode text to Base64 or decode it back to text.', tags: 'developer base 64'
+      },
+      {
+        id: 'url-encoder', name: 'URL encoder & decoder', tone: 'teal', run: urlTool,
+        description: 'Encode or decode special characters in URLs.', tags: 'developer uri percent components'
+      },
+      {
+        id: 'uuid-generator', name: 'UUID generator', tone: 'violet', run: uuidTool,
+        description: 'Generate random UUID v4 identifiers in batches.', tags: 'developer guid random id'
+      },
+      {
+        id: 'sha256', name: 'SHA-256 hash', tone: 'gold', run: hashTool,
+        description: 'Create a SHA-256 digest from text in your browser.', tags: 'privacy checksum sha256 crypto'
+      }
+    ]
+  }
 ];
-const $ = (s,r=document)=>r.querySelector(s);
-const grid=$("#directoryGrid"),search=$("#toolSearch"),filters=$("#toolFilters"),panel=$("#utilityPanel");
-let activeCategory="All",activeTool=null;
-const categories=["All",...new Set(tools.map(t=>t.category))];
-function renderFilters(){filters.innerHTML=categories.map(c=>'<button type="button" class="directory-filter'+(c===activeCategory?' is-active':'')+'" data-category="'+c+'">'+c+'</button>').join("");}
-function renderTools(){
- const q=search.value.trim().toLowerCase();
- const found=tools.filter(t=>(activeCategory==="All"||t.category===activeCategory)&&(!q||[t.name,t.category,t.description,t.tags].join(" ").toLowerCase().includes(q)));
- grid.innerHTML=found.length?found.map(t=>t.target?'<a class="directory-card" href="'+t.target+'"><span class="directory-card-category">'+t.category+'</span><strong>'+t.name+'</strong><span>'+t.description+'</span><span class="directory-card-open">Open tool <span aria-hidden="true">↗</span></span></a>':'<button type="button" class="directory-card" data-tool="'+t.id+'"><span class="directory-card-category">'+t.category+'</span><strong>'+t.name+'</strong><span>'+t.description+'</span><span class="directory-card-open">Open tool <span aria-hidden="true">↗</span></span></button>').join(""):'<p class="directory-empty">No tools match that search. Try another term or category.</p>';
+
+const $ = (selector, root = document) => root.querySelector(selector);
+const tools = groups.flatMap(group => group.tools);
+const library = $('#toolLibrary');
+const carousel = $('[data-carousel]');
+const grid = $('#directoryGrid');
+const search = $('#toolSearch');
+const filters = $('#toolFilters');
+const picker = $('#toolCategory');
+const favouritesButton = $('#favourites');
+const empty = $('#noResults');
+const toolPage = $('#toolPage');
+const panel = $('#utilityPanel');
+const homeTitle = document.title;
+let category = 'all';
+let returnPosition;
+
+// Only remember layout and starred ids. Storage can be unavailable in private
+// windows or embedded previews; both controls still work for this visit.
+function readPreference(key) {
+  try { return JSON.parse(localStorage.getItem(`convert.${key}`)); } catch { return null; }
 }
-function showTool(id){activeTool=tools.find(t=>t.id===id);if(!activeTool)return;panel.hidden=false;panel.innerHTML='<div class="utility-heading"><div><span class="directory-kicker">'+activeTool.category+'</span><h3>'+activeTool.name+'</h3><p>'+activeTool.description+'</p></div><button type="button" class="utility-close" aria-label="Close tool">×</button></div><div class="utility-workspace" id="utilityWorkspace"></div>';activeTool.run($("#utilityWorkspace",panel));panel.scrollIntoView({behavior:"smooth",block:"start"});}
+function savePreference(key, value) {
+  try { localStorage.setItem(`convert.${key}`, JSON.stringify(value)); } catch { /* session only */ }
+}
+const saved = readPreference('favourites');
+const favourites = new Set(Array.isArray(saved) ? saved : []);
+
+function setLayout(layout) {
+  grid.dataset.layout = layout;
+  document.querySelectorAll('[data-view]').forEach(button => {
+    button.setAttribute('aria-pressed', String(button.dataset.view === layout));
+  });
+}
+
+function toolIcon(tool) {
+  return `<span class="tool-icon" data-tone="${tool.tone}">${icon(tool.id)}</span>`;
+}
+
+function toolCard(tool) {
+  return `<div class="tool-entry">
+    <a class="directory-card" data-tool="${tool.id}" href="#${tool.id}">
+      ${toolIcon(tool)}
+      <span class="card-copy"><strong>${tool.name}</strong><span>${tool.description}</span></span>
+    </a>
+    <button type="button" class="star-tool" data-favourite="${tool.id}" aria-pressed="${favourites.has(tool.id)}"
+      aria-label="Favourite ${tool.name}" title="Toggle favourite">${icon('star')}</button>
+  </div>`;
+}
+
+function renderTools() {
+  const terms = search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const starred = category === 'favourites';
+  const matchingGroups = groups
+    .filter(group => starred || category === 'all' || group.id === category)
+    .map(group => ({
+      name: group.name,
+      tools: group.tools.filter(tool => {
+        if (starred && !favourites.has(tool.id)) return false;
+        const text = `${group.name} ${tool.name} ${tool.description} ${tool.tags}`.toLowerCase();
+        return terms.every(term => text.includes(term));
+      })
+    }));
+  const matches = matchingGroups.flatMap(group => group.tools);
+  const count = matches.length;
+  const sections = starred ? [{ name: 'Favourites', tools: matches }] : matchingGroups;
+  grid.innerHTML = sections.filter(group => group.tools.length).map(group => `
+    <details class="tool-group" open>
+      <summary><h2>${group.name}<span class="tool-count">${group.tools.length}</span>${icon('chevron')}</h2></summary>
+      <div class="tool-grid">${group.tools.map(toolCard).join('')}</div>
+    </details>`).join('');
+
+  picker.value = category;
+  carousel.hidden = category !== 'all' || terms.length > 0;
+  favouritesButton.setAttribute('aria-pressed', String(starred));
+  for (const button of filters.children) {
+    button.setAttribute('aria-pressed', String(button.dataset.category === category));
+  }
+  $('#resultStatus').textContent = `${count} ${starred ? 'favourite ' : ''}tool${count === 1 ? '' : 's'}`;
+  empty.hidden = count !== 0;
+  if (!count) {
+    const noneSaved = starred && !favourites.size;
+    $('h2', empty).textContent = noneSaved ? 'No favourites yet' : 'No matching tools';
+    $('p', empty).textContent = noneSaved ? 'Select the star on a tool to save it here.' : 'Try another format, tool name or category.';
+  }
+}
+
+// Keep each workspace mounted, including the converter queue and downloads, so
+// visiting the library or another tool never clears work in progress.
+function showRoute() {
+  const tool = tools.find(item => location.hash === `#${item.id}`);
+  if (!tool) {
+    if (toolPage.hidden) return;
+    document.title = homeTitle;
+    toolPage.hidden = true;
+    library.hidden = false;
+    window.scrollTo({ top: returnPosition?.y || 0, behavior: 'instant' });
+    returnPosition?.element.focus({ preventScroll: true });
+    return;
+  }
+
+  library.hidden = true;
+  toolPage.hidden = false;
+  document.title = `${tool.name} — Convert`;
+  $('#toolTitle').textContent = tool.name;
+  $('#toolDescription').textContent = tool.hint || tool.description;
+  $('#toolIcon').innerHTML = toolIcon(tool);
+  panel.hidden = !tool.run;
+  if (tool.run && !document.getElementById(tool.id)) {
+    const workspace = document.createElement('div');
+    workspace.className = 'utility-workspace';
+    workspace.id = tool.id;
+    workspace.dataset.workspace = '';
+    panel.append(workspace);
+    tool.run(workspace);
+  }
+  for (const workspace of toolPage.querySelectorAll('[data-workspace]')) {
+    workspace.hidden = workspace.id !== tool.id;
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  $('#toolTitle').focus({ preventScroll: true });
+}
+
+function browse(nextCategory) {
+  category = nextCategory;
+  search.value = '';
+  returnPosition = null;
+  renderTools();
+  if (location.hash) location.hash = '';
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+initCarousel(carousel);
+setLayout(readPreference('layout') === 'list' ? 'list' : 'grid');
+const categories = [{ id: 'all', name: 'All tools', icon: 'grid' }, ...groups];
+filters.innerHTML = categories.map(group =>
+  `<button class="directory-filter" type="button" data-category="${group.id}">${icon(group.icon)}${group.name}</button>`
+).join('');
+for (const group of categories) picker.add(new Option(group.name, group.id));
+picker.add(new Option('Favourites', 'favourites'));
+picker.addEventListener('change', () => {
+  category = picker.value;
+  renderTools();
+});
+filters.addEventListener('click', event => {
+  const button = event.target.closest('[data-category]');
+  if (!button) return;
+  category = button.dataset.category;
+  renderTools();
+  button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+$('.view-switch').addEventListener('click', event => {
+  const button = event.target.closest('[data-view]');
+  if (!button) return;
+  setLayout(button.dataset.view);
+  savePreference('layout', button.dataset.view);
+});
+grid.addEventListener('click', event => {
+  const button = event.target.closest('[data-favourite]');
+  if (!button) return;
+  const id = button.dataset.favourite;
+  if (favourites.has(id)) favourites.delete(id);
+  else favourites.add(id);
+  savePreference('favourites', [...favourites]);
+  button.setAttribute('aria-pressed', String(favourites.has(id)));
+  if (category === 'favourites') {
+    const index = [...grid.querySelectorAll('.star-tool')].indexOf(button);
+    renderTools();
+    const remaining = grid.querySelectorAll('.star-tool');
+    (remaining[Math.min(index, remaining.length - 1)] || $('button', empty)).focus();
+  }
+});
+// Capture the originating link before the browser follows the fragment and
+// moves focus. Returning to the directory restores both focus and scroll.
+library.addEventListener('click', event => {
+  const link = event.target.closest('a');
+  if (link && !event.defaultPrevented) returnPosition = { element: link, y: window.scrollY };
+});
+$('.skip-link').addEventListener('click', event => {
+  event.preventDefault();
+  $('#main').focus();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+});
+favouritesButton.addEventListener('click', () => browse(category === 'favourites' && !library.hidden ? 'all' : 'favourites'));
+$('.brand').addEventListener('click', () => browse('all'));
+$('button', empty).addEventListener('click', () => { browse('all'); search.focus(); });
+search.addEventListener('input', () => {
+  if (library.hidden) {
+    returnPosition = null;
+    category = 'all';
+    location.hash = '';
+  }
+  renderTools();
+  window.scrollTo({ top: 0, behavior: 'instant' });
+});
+search.addEventListener('keydown', event => {
+  if (event.key === 'Enter' && search.value.trim()) $('.directory-card', grid)?.click();
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== '/' || event.ctrlKey || event.altKey || event.metaKey || event.target.matches('input, textarea, select, [contenteditable]')) return;
+  event.preventDefault();
+  search.focus();
+  search.select();
+});
+panel.addEventListener('click', async event => {
+  const button = event.target.closest('[data-copy]');
+  if (!button) return;
+  const text = $('[data-output]', button.closest('.utility-workspace')).textContent;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied';
+    setTimeout(() => button.textContent = 'Copy', 1200);
+  } catch { button.textContent = 'Select result to copy'; }
+});
+window.addEventListener('hashchange', showRoute);
+renderTools();
+showRoute();
+
 function field(label,placeholder="Enter or paste text…",value=""){return '<label class="utility-field"><span>'+label+'</span><textarea data-input placeholder="'+placeholder+'">'+value+'</textarea></label>';}
 function output(label="Result"){return '<div class="utility-output"><div class="utility-output-head"><strong>'+label+'</strong><button type="button" class="utility-copy" data-copy>Copy</button></div><pre data-output aria-live="polite"></pre></div>';}
 function wordCounter(root){root.innerHTML=field("Your text")+'<div class="utility-stats" data-stats><div><strong>0</strong><span>Words</span></div><div><strong>0</strong><span>Characters</span></div><div><strong>0</strong><span>Sentences</span></div><div><strong>0</strong><span>Paragraphs</span></div></div><p class="utility-hint" data-reading>Reading time: less than a minute</p>';const input=$("[data-input]",root);input.addEventListener("input",()=>{const v=input.value.trim(),words=v?v.match(/\S+/g)||[]:[],chars=input.value.length,sentences=v?(v.match(/[.!?]+(?=\s|$)/g)||[]).length:0,paragraphs=v?v.split(/\n\s*\n/).filter(x=>x.trim()).length:0;const vals=[words.length,chars,sentences,paragraphs];$("[data-stats]",root).innerHTML=vals.map((n,i)=>'<div><strong>'+n+'</strong><span>'+["Words","Characters","Sentences","Paragraphs"][i]+'</span></div>').join("");$("[data-reading]",root).textContent="Reading time: "+(words.length?Math.max(1,Math.ceil(words.length/200))+" min":"less than a minute");});}
@@ -110,14 +395,12 @@ function htmlViewer(root){
   frameWrap.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&fullscreenActive)setFullscreen(false);});
   document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement&&fullscreenActive)setFullscreen(false);});
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&fullscreenActive)setFullscreen(false);});
+  window.addEventListener('hashchange', () => {
+    if (location.hash !== '#html-viewer' && fullscreenActive) toggleFullscreen();
+  });
   applyViewport();renderPreview();
 }
 function htmlEntities(root){
  root.innerHTML=field("Text or HTML entities")+'<div class="utility-actions"><button data-entity="encode">Escape HTML</button><button data-entity="decode">Decode entities</button></div>'+output();
  root.addEventListener("click",e=>{const b=e.target.closest("[data-entity]");if(!b)return;let v=$("[data-input]",root).value;if(b.dataset.entity==="encode")v=v.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");else v=v.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos|#39);/gi,(all,code)=>{if(code[0]==="#"){const n=code[1].toLowerCase()==="x"?parseInt(code.slice(2),16):parseInt(code.slice(1),10);return Number.isInteger(n)&&n>=0&&n<=0x10FFFF&&!(n>=0xD800&&n<=0xDFFF)?String.fromCodePoint(n):all;}return ({amp:"&",lt:"<",gt:">",quot:'"',apos:"'","#39":"'"}[code.toLowerCase()]||all);});$("[data-output]",root).textContent=v;});
 }
-filters.addEventListener("click",e=>{const b=e.target.closest("[data-category]");if(!b)return;activeCategory=b.dataset.category;renderFilters();renderTools();});
-search.addEventListener("input",renderTools);
-grid.addEventListener("click",e=>{const b=e.target.closest("[data-tool]");if(b)showTool(b.dataset.tool);});
-panel.addEventListener("click",async e=>{if(e.target.closest(".utility-close")){panel.hidden=true;return;}if(e.target.closest("[data-copy]")){const text=$("[data-output]",panel)?.textContent||"";if(!text)return;try{await navigator.clipboard.writeText(text);e.target.textContent="Copied";setTimeout(()=>e.target.textContent="Copy",1200);}catch{e.target.textContent="Select result to copy";}}});
-renderFilters();renderTools();

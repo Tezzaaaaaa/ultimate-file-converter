@@ -5,7 +5,7 @@ import{chromium,webkit,devices}from'playwright';import{createServer}from'node:ht
 // that secretly needs the network fails the build.
 
 const root=resolve('dist'),fixtures=resolve('tests/fixtures'),downloads=resolve('tests/downloads');
-const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.wasm':'application/wasm','.json':'application/json','.woff2':'font/woff2','.png':'image/png','.mp4':'video/mp4','.webm':'video/webm','.txt':'text/plain'};
+const types={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.wasm':'application/wasm','.json':'application/json','.woff2':'font/woff2','.png':'image/png','.webp':'image/webp','.mp4':'video/mp4','.webm':'video/webm','.txt':'text/plain'};
 
 const server=createServer(async(req,res)=>{try{
   const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -39,6 +39,9 @@ try{
     if(cache.count<40)failures.push('offline cache too small: '+cache.count);
     if(cache.fonts<9)failures.push('UI fonts missing from offline cache: '+cache.fonts);
     if(cache.external.length)failures.push('offline cache holds remote URLs: '+cache.external.join(', '));
+    const cachedArt = await p.locator('.featured-slide img').evaluateAll(images =>
+      Promise.all(images.map(async image => !!await caches.match(image.src))));
+    if (cachedArt.length !== 4 || !cachedArt.every(Boolean)) failures.push('featured artwork missing from offline cache');
     await ctx.setOffline(true);
     console.log('Chromium offline cache: '+cache.count+' entries, '+cache.fonts+' fonts, 0 external');
   }else{
@@ -48,7 +51,26 @@ try{
   // The complete searchable toolbox and the HTML viewer must work after the browser goes offline.
   const toolCount=await p.locator('.directory-card').count();
   if(toolCount!==16)failures.push('expected 16 searchable tools, found '+toolCount);
+  const groups = await p.locator('.tool-group').evaluateAll(sections => sections.map(section =>
+    [...section.querySelectorAll('.directory-card')].map(card => card.hash)));
+  if (groups.length !== 4 || groups.some(cards => cards.length !== 4) || new Set(groups.flat()).size !== toolCount) {
+    failures.push('expected four groups of distinct tools');
+  }
+  const filter = async category => {
+    if (await p.locator('#toolCategory').isVisible()) await p.locator('#toolCategory').selectOption(category);
+    else await p.locator(`[data-category="${category}"]`).click();
+  };
+  await p.locator('[data-favourite="word-counter"]').click();
+  await p.locator('#favourites').click();
+  if (await p.locator('.directory-card').count() !== 1 || !await p.locator('[data-tool="word-counter"]').isVisible()) {
+    failures.push('Favourites did not show the starred tool');
+  }
+  await p.locator('[data-favourite="word-counter"]').click();
+  if (!await p.locator('#noResults').isVisible()) failures.push('empty Favourites view missing');
+  await filter('web');
+  if (await p.locator('.directory-card').count() !== 4) failures.push('category filter did not narrow the directory');
   await p.locator('#toolSearch').fill('HTML viewer');
+  if (await p.locator('.directory-card').count() !== 1) failures.push('search did not filter the current category');
   await p.locator('[data-tool="html-viewer"]').click();
   await p.locator('[data-input]').fill('<!doctype html><html><head><title>Offline preview</title></head><body><h1>Offline works</h1><img src="https://example.invalid/image.png"><script>document.body.dataset.scriptRan="yes"</script></body></html>');
   await p.locator('[data-html-render]').click();
@@ -79,6 +101,21 @@ try{
   await p.locator('[data-html-render]').click();
   if(await preview.locator('h1').textContent()!=='Manual refresh')failures.push('HTML viewer manual refresh did not update preview');
   console.log('HTML viewer: offline rendering, source safety, viewport, zoom and fullscreen controls passed');
+
+  await p.locator('#backToTools').click();
+  await p.locator('#toolLibrary').waitFor();
+  if (await p.locator('.directory-card').count() !== 1) failures.push('returning from a tool lost the search results');
+  await p.locator('#toolSearch').fill('');
+  await filter('all');
+  const carousel = p.locator('[data-carousel-viewport]');
+  const featuredLink = carousel.locator('article:not([inert]) a');
+  await carousel.press('End');
+  if (await featuredLink.getAttribute('href') !== '#artwork') failures.push('End did not select the last featured tool');
+  await p.locator('[data-carousel-next]').click();
+  if (await featuredLink.getAttribute('href') !== '#converter') failures.push('carousel did not wrap to the first tool');
+  await featuredLink.click();
+  await p.locator('#converter').waitFor();
+  if (await p.locator('#toolLibrary').isVisible()) failures.push('opening a tool left the library visible');
 
   // Fonts must resolve in the selected browser context.
   const faces=await p.evaluate(async()=>{await document.fonts.ready;return[...new Set([...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family))];});

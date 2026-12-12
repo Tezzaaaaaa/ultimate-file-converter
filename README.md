@@ -6,15 +6,20 @@ A private, browser-based universal file converter with a clean shadcn/ui-inspire
 
 Convert batches of media, images, documents, spreadsheets and presentations directly in the browser. Files are processed locally by the app; no conversion backend or account is required.
 
-## Searchable tool directory
+## Tool directory
 
-The homepage includes a searchable directory that brings the existing file workspaces together with browser-based utilities. The initial utility set includes:
+Each card opens its own workspace. The directory has four collapsible groups:
 
-- **Text & Writing:** word counter and case converter.
-- **Developer:** HTML viewer, JSON formatter/validator, Base64 encoder/decoder, URL encoder/decoder, HTML entity encoder/decoder and UUID generator.
-- **Security & Privacy:** SHA-256 text hashing through the Web Crypto API.
+- **Files & media:** convert files, combine images into animations, shrink files and edit album artwork.
+- **Text & numbers:** word counter, case converter, unit converter and percentage calculator.
+- **Code & design:** HTML viewer, JSON formatter, HTML entity encoder and colour converter.
+- **Encoding & security:** Base64 and URL encoding/decoding, UUID generation and SHA-256 hashing.
 
-The directory also indexes the existing file converter, image animation builder, file shrinker and album artwork editor. The HTML viewer renders previews in a sandboxed frame with scripts and network access disabled, and can download the source as an HTML file. Utilities operate locally in the browser; no text input is sent to a conversion server. The tool directory is bundled as its own entry point and included in the generated offline asset manifest.
+Press `/` to search by tool, task or format. Star frequently used tools to collect them in **Favourites**. The browser remembers favourite tool IDs and the grid/list preference locally. **Back to tools** restores the directory without clearing work in the current tab. Each workspace also has a direct link, such as `#converter` or `#word-counter`.
+
+Browse featured file tools using the carousel arrows, slide indicators, a swipe or a drag. Keyboard users can use Left, Right, Home and End. Automatic rotation pauses offscreen and on hover, stops after manual navigation, and is disabled with reduced motion.
+
+The HTML viewer renders previews in a sandboxed frame with scripts and network access disabled, and can download the source as an HTML file. Utilities operate locally in the browser; no text input is sent to a conversion server. The tool directory and featured illustrations are included in the generated offline asset manifest.
 
 ## Features
 
@@ -166,6 +171,7 @@ public catalogues whose terms apply.
 
 | Path | What lives there |
 | --- | --- |
+| `tool-library.js`, `src/library/`, `images/` | the tool directory, utilities, carousel, icons and featured artwork |
 | `src/convert/` | the main converter (`app.js`) |
 | `src/combine/` | images to animation |
 | `src/shrink/` | file shrinking |
