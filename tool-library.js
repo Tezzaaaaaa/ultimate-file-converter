@@ -196,7 +196,7 @@ function showRoute() {
 
   library.hidden = true;
   toolPage.hidden = false;
-  document.title = `${tool.name} — Convert`;
+  document.title = `${tool.name} — Ultimate Toolkit`;
   $('#toolTitle').textContent = tool.name;
   $('#toolDescription').textContent = tool.hint || tool.description;
   $('#toolIcon').innerHTML = toolIcon(tool);
@@ -225,6 +225,19 @@ function browse(nextCategory) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
+// The carousel is a browsable featured-card view of the complete tool library,
+// not just the handful of originally featured file utilities.
+const carouselViewport = $('[data-carousel-viewport]', carousel);
+carouselViewport.innerHTML = tools.map((tool, index) => `
+  <article class="featured-slide" data-tone="${tool.tone}" aria-roledescription="slide"${index ? ' inert' : ''}>
+    <div class="feature-copy">
+      <span class="feature-label"><svg class="icon" aria-hidden="true"><use href="#i-feature"/></svg>${groups.find(group => group.tools.includes(tool))?.name || 'Featured tool'}</span>
+      <h2>${tool.name}</h2>
+      <p>${tool.description}</p>
+      <a class="feature-action" href="#${tool.id}" draggable="false">Open ${tool.name} <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+    <div class="feature-art" aria-hidden="true"><svg><use href="#orbit"/></svg><span class="tool-icon" data-tone="${tool.tone}">${icon(tool.id)}</span></div>
+  </article>`).join('');
 initCarousel(carousel);
 setLayout(readPreference('layout') === 'list' ? 'list' : 'grid');
 const categories = [{ id: 'all', name: 'All tools', icon: 'grid' }, ...groups];

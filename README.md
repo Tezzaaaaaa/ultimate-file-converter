@@ -1,6 +1,6 @@
-# Convert.
+# Ultimate Toolkit
 
-A private, browser-based universal file converter with a clean shadcn/ui-inspired interface and Lucide-style icons.
+A private, browser-based collection of file, text, number, design and developer tools.
 
 **Live app:** https://tezzaaaaaa.github.io/ultimate-file-converter/
 
