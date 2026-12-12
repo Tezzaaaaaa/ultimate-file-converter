@@ -60,7 +60,25 @@ try{
   const unblockedExternal=external.filter(url=>!blockedExternal.has(url));
   if(unblockedExternal.length)failures.push('HTML viewer allowed external requests instead of blocking them: '+unblockedExternal.join(', '));
   if(external.includes('https://example.invalid/image.png')&&!blockedExternal.has('https://example.invalid/image.png'))failures.push('HTML viewer allowed the test external image request');
-  console.log('HTML viewer: rendered offline; scripts and external resources blocked');
+  // Exercise the full viewer controls on both Chromium and iPhone WebKit.
+  const viewer=p.locator('[data-html-frame]');
+  const fullscreenButton=p.locator('[data-html-fullscreen]');
+  await p.locator('[data-html-viewport]').selectOption('390px');
+  if((await p.locator('iframe[title="HTML preview"]').evaluate(el=>el.style.width))!=='390px')failures.push('HTML viewer mobile viewport control did not apply');
+  await p.locator('[data-html-zoom="+"]').click();
+  if(!(await p.locator('iframe[title="HTML preview"]').evaluate(el=>el.style.transform)).includes('1.1'))failures.push('HTML viewer zoom control did not apply');
+  await fullscreenButton.click();
+  if(!(await viewer.evaluate(el=>el.classList.contains('is-fullscreen'))))failures.push('HTML viewer fullscreen mode did not open');
+  await fullscreenButton.click();
+  if(await viewer.evaluate(el=>el.classList.contains('is-fullscreen')))failures.push('HTML viewer fullscreen mode did not close');
+  await p.locator('[data-html-viewport]').selectOption('100%');
+  await p.locator('[data-html-zoom="-"]').click();
+  await p.locator('[data-html-live]').uncheck();
+  await p.locator('[data-input]').fill('<!doctype html><html><body><h1>Manual refresh</h1></body></html>');
+  if(await preview.locator('h1').textContent()!=='Offline works')failures.push('HTML viewer updated despite live preview being disabled');
+  await p.locator('[data-html-render]').click();
+  if(await preview.locator('h1').textContent()!=='Manual refresh')failures.push('HTML viewer manual refresh did not update preview');
+  console.log('HTML viewer: offline rendering, source safety, viewport, zoom and fullscreen controls passed');
 
   // Fonts must resolve in the selected browser context.
   const faces=await p.evaluate(async()=>{await document.fonts.ready;return[...new Set([...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family))];});
